@@ -871,7 +871,6 @@ export function mountWidget(root, config, { pagePath } = {}) {
             <button type="submit" class="clinic-btn-send" data-clinic-send disabled aria-label="Отправить сообщение">${SEND_BTN_SVG}</button>
           </div>
         </form>
-        <div class="clinic-shell__footer">Работает на artgents</div>
       </div>
     </div>
   `;

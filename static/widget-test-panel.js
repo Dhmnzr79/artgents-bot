@@ -1,5 +1,18 @@
 import { mountWidget } from "./widget/widget.js";
 
+const panelTheme = document.getElementById("panel-theme");
+const panelThemeKey = "artgents:widget-test-panel-theme";
+panelTheme.value = "dark";
+try {
+  if (localStorage.getItem(panelThemeKey) === "light") panelTheme.value = "light";
+} catch { /* The switch also works without storage. */ }
+document.body.dataset.panelTheme = panelTheme.value;
+panelTheme.addEventListener("change", () => {
+  document.body.dataset.panelTheme = panelTheme.value;
+  try { localStorage.setItem(panelThemeKey, panelTheme.value); }
+  catch { /* The current page still uses the selected theme. */ }
+});
+
 const notice = document.getElementById("panel-notice");
 const report = text => { notice.textContent = text; };
 

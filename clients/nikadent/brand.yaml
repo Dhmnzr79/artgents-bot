@@ -5,6 +5,5 @@ logo_height: null
 avatar_url: "/static/clients/nikadent/avatar.png"
 
 colors:
-  brand: "#762E94"
-  promo_background: "#F5EFF8"
-  promo_accent: "#762E94"
+  brand: "#662482"
+  promo_accent: "#F29100"

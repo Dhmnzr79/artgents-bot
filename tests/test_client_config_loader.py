@@ -44,7 +44,7 @@ def test_admin_disabled_for_demo_only_runtime():
 
 def test_widget_theme_from_brand_demo_palette():
     theme = widget_theme_from_brand("demo")
-    assert theme == {"brand": "#0C2FE0", "promoBackground": "#F0F4FF", "promoAccent": "#6C7EA6"}
+    assert theme == {"brand": "#0C2FE0", "promoAccent": "#81BFC5"}
 
 
 def test_widget_theme_emits_only_supported_palette(monkeypatch):
@@ -79,5 +79,5 @@ def test_load_widget_config_merges_demo_brand():
     assert cfg["logoWidth"] == 110
     assert cfg["logoHeight"] == 28
     assert cfg["avatarUrl"] == "/static/clients/demo/avatar.png"
-    assert cfg["theme"] == {"brand": "#0C2FE0", "promoBackground": "#F0F4FF", "promoAccent": "#6C7EA6"}
+    assert cfg["theme"] == {"brand": "#0C2FE0", "promoAccent": "#81BFC5"}
     assert "demoLauncherColors" not in cfg

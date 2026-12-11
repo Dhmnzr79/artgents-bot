@@ -9,7 +9,7 @@ const arrow=()=>createWidgetIcon('arrow','clinic-catalog__arrow');
 const searchBox=input=>{const box=element('label','clinic-catalog__search-box');box.append(createWidgetIcon('search'),input);return box;};
 
 /** Read-only navigation state belongs to this widget instance, never the dialogue. */
-export function mountCatalog(root,{apiBase,clientId,onApply,onAsk}){
+export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk}){
   const state={data:null,loading:null,section:null,query:'',service:null,offer:null,offerQuery:'',offerScroll:0,listScroll:0,directionScroll:0};
   const scroller=()=>root.closest('[data-clinic-catalog-panel]')||root;
   const serviceById=id=>state.data.services.find(s=>s.service_id===id);
@@ -37,7 +37,7 @@ export function mountCatalog(root,{apiBase,clientId,onApply,onAsk}){
         if(!rows.length){cardRoot.append(element('p','clinic-catalog__empty','Нет подходящих ценовых позиций'));return;}
         const groups=service.offer_groups.length?service.offer_groups.map(group=>({...group,offer_ids:group.offer_ids.filter(id=>rows.some(row=>row.offer_id===id))})).filter(group=>group.offer_ids.length):null;
         renderPriceBody(cardRoot,{revision:state.data.catalog_version,bodyParts:[{kind:'price_card',price:{...price,rows},choices:price.presentation==='options'?choices(service):[]},...(detail?.parts||((price.presentation==='detail'?service.details[price.rows[0].offer_id]?.parts:[])||[]))]},
-        {clientId,rowGroups:groups,showTitle:false,catalog:true,isDisabled:()=>false,getLatestRevision:()=>state.data.catalog_version,
+        {clientId,compactPrice,rowGroups:groups,showTitle:false,catalog:true,isDisabled:()=>false,getLatestRevision:()=>state.data.catalog_version,
           offerIdForChoice:choice=>choice.offer_id,onSelect:choice=>{
             state.offerScroll=scroller().scrollTop;
             state.offer=choice.offer_id;renderDetail();scroller().scrollTop=0;
@@ -77,12 +77,12 @@ export function mountCatalog(root,{apiBase,clientId,onApply,onAsk}){
     const list=element('div','clinic-catalog__list');
     const renderRows=()=>{
       list.replaceChildren();const query=state.query.trim().toLocaleLowerCase('ru');
-      list.classList.toggle('clinic-catalog__list--services',Boolean(query||state.section||!state.data.show_sections));
+      list.classList.toggle('clinic-price-list',Boolean(query||state.section||!state.data.show_sections));
       title.textContent=query?'Результаты поиска':sectionById(state.section)?.title||'Услуги и цены';
       heading.hidden=!query&&!state.section;
       if(!query&&!state.section&&state.data.show_sections){
         for(const section of state.data.sections){
-          const row=button('',()=>{state.directionScroll=scroller().scrollTop;state.section=section.section_id;renderList();scroller().scrollTop=0;},'clinic-catalog__row');
+          const row=button('',()=>{state.directionScroll=scroller().scrollTop;state.section=section.section_id;renderList();scroller().scrollTop=0;},'clinic-catalog__row clinic-list-row');
           const copy=element('span','clinic-catalog__direction-copy');
           copy.append(element('strong',null,section.title),element('small',null,section.subtitle));
           row.append(copy,arrow());list.append(row);
@@ -94,7 +94,7 @@ export function mountCatalog(root,{apiBase,clientId,onApply,onAsk}){
       });
       if(!found.length)list.append(element('p','clinic-catalog__empty','Ничего не найдено. Попробуйте другое название.'));
       for(const service of found){
-        const row=button('',()=>{state.listScroll=scroller().scrollTop;state.service=service.service_id;state.offer=null;state.offerQuery='';state.offerScroll=0;renderDetail();scroller().scrollTop=0;},'clinic-catalog__row clinic-catalog__service');
+        const row=button('',()=>{state.listScroll=scroller().scrollTop;state.service=service.service_id;state.offer=null;state.offerQuery='';state.offerScroll=0;renderDetail();scroller().scrollTop=0;},'clinic-catalog__row clinic-catalog__service clinic-list-row');
         row.append(element('strong',null,service.name));
         if(service.price_summary_text)row.append(element('span','clinic-catalog__row-price',service.price_summary_text));
         row.append(element('small',null,service.subtitle));

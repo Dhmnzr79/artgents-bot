@@ -1,4 +1,4 @@
-"""Embedded presentation: real Shadow bootstrap, bundled Inter and reference tokens."""
+"""Embedded presentation: real Shadow bootstrap, bundled tenant fonts and reference tokens."""
 import json
 import os
 from pathlib import Path
@@ -28,7 +28,8 @@ def test_embedded_fonts_reference_and_mobile_layout(http_env, monkeypatch, tmp_p
                           headers={'Origin': probe_origin}).headers.get('Access-Control-Allow-Origin')
         for asset in ['/static/widget/embed.js',
                       '/static/fonts/inter-cyrillic-wght-normal.woff2',
-                      '/static/fonts/inter-latin-wght-normal.woff2']}
+                      '/static/fonts/inter-latin-wght-normal.woff2',
+                      '/static/widget/fonts/Geist.ttf']}
     fixture_path = tmp_path / 'presentation.json'
     fixture_path.write_text(json.dumps(fixtures, ensure_ascii=False), encoding='utf-8')
     result = subprocess.run(['node', '--input-type=module', '-'], input=RUNNER,
@@ -50,7 +51,7 @@ const root=process.cwd(),fixtures=JSON.parse(fs.readFileSync(process.env.LAYOUT_
 const tenant=fixtures.config.clientId, forbidden=[];
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://local');
-  const policy=url.pathname.startsWith('/static/fonts/')?fixtures.cors[url.pathname]:fixtures.cors['/static/widget/embed.js'];
+  const policy=/\.(woff2|ttf)$/.test(url.pathname)?fixtures.cors[url.pathname]:fixtures.cors['/static/widget/embed.js'];
   if(req.headers.origin&&policy==='http://127.0.0.1:54321'){
     res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
     res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
@@ -62,19 +63,16 @@ const server=http.createServer((req,res)=>{
     res.setHeader('Content-Type','text/html; charset=utf-8');
     return res.end('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><body style="margin:0;min-height:2000px"><p>Host page</p></body>');
   }
-  if(url.pathname==='/reference'){
-    res.setHeader('Content-Type','text/html; charset=utf-8');
-    return res.end(fs.readFileSync('docs/artifacts/artgents-mobile-widget.html'));
-  }
   if(url.pathname==='/api/widget-config')return json(fixtures.config);
   if(url.pathname==='/api/widget-catalog')return json(fixtures.catalog);
   if(url.pathname==='/api/booking-form')return json(fixtures.definition);
   if(url.pathname==='/api/video-catalog')return json({videos:{}});
   if(url.pathname==='/api/widget-session')return json({client_id:tenant,entries:[]});
+  if(url.pathname==='/api/widget-events' && req.method==='POST')return json({ok:true});
   if(req.method!=='GET'){forbidden.push(req.url);res.writeHead(400);return res.end();}
   const file=path.resolve(root,'.'+url.pathname);
   if(!file.startsWith(path.join(root,'static')+path.sep)||!fs.existsSync(file)){res.writeHead(404);return res.end();}
-  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.woff2')?'font/woff2':'application/octet-stream');
+  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.woff2')?'font/woff2':file.endsWith('.ttf')?'font/ttf':'application/octet-stream');
   res.end(fs.readFileSync(file));
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -85,45 +83,111 @@ const hostServer=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>hostServer.listen(0,'127.0.0.1',resolve));
 const hostOrigin=`http://127.0.0.1:${hostServer.address().port}`;
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE || 'C:/Program Files/Google/Chrome/Application/chrome.exe',args:[`--explicitly-allowed-ports=${server.address().port},${hostServer.address().port}`]});
+const args=[`--explicitly-allowed-ports=${server.address().port},${hostServer.address().port}`];
+if(tenant==='demo') args.push('--force-device-scale-factor=1.5');
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE || 'C:/Program Files/Google/Chrome/Application/chrome.exe',args});
 try{
   const page=await browser.newPage({viewport:{width:390,height:900}}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(hostOrigin);
+  await page.evaluate(() => {
+    document.body.style.setProperty('position','relative','important');
+    document.body.style.left='2px';
+    document.body.style.insetInlineStart='5px';
+    document.body.style.top='7px';
+    document.body.style.insetBlockStart='9px';
+    document.body.style.width='96%';
+    document.documentElement.style.overflowX='clip';
+    document.documentElement.style.overflowY='auto';
+  });
   await page.evaluate(({tenant,origin})=>{const script=document.createElement('script');script.src=origin+'/static/widget/embed.js';script.dataset.clientId=tenant;document.body.append(script);},{tenant,origin});
   await page.locator('[data-clinic-launcher-open],[data-clinic-launcher]').first().waitFor();
-  await page.evaluate(()=>scrollTo(0,240));
+  const initialScroll=await page.evaluate(()=>{scrollTo(0,240.7);return scrollY;});
   await page.locator('[data-clinic-launcher-open],[data-clinic-launcher]').first().click();
   await page.getByRole('tab',{name:'Услуги и цены',exact:true}).click();
   const catalog=page.locator('[data-clinic-catalog-panel]');await catalog.locator('.clinic-catalog__row').first().waitFor();
   await page.evaluate(()=>document.fonts.ready);
   const cdp=await page.context().newCDPSession(page);await cdp.send('DOM.enable');await cdp.send('CSS.enable');
   const {nodes}=await cdp.send('DOM.getFlattenedDocument',{depth:-1,pierce:true});
-  const titleNode=nodes.find(node=>node.attributes?.includes('data-clinic-header-name'));
+  const aura=fixtures.config.design==='aura';
+  const titleNode=nodes.find(node=>node.attributes?.includes(aura?'data-clinic-assistant-name':'data-clinic-header-name'));
   const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',{nodeId:titleNode.nodeId});
-  if(!fonts.length||fonts.some(font=>!font.isCustomFont||!font.familyName.startsWith('Inter')))throw new Error('Bundled Inter not rendered: '+JSON.stringify(fonts));
-  const reference=await browser.newPage({viewport:{width:390,height:900}});await reference.goto(origin+'/reference');
-  // The owner explicitly requested Inter instead of the reference's Arial.
-  await reference.addStyleTag({content:'@import url("/static/widget/fonts.css"); :root{font-family:Inter,sans-serif}'});
-  await reference.evaluate(()=>document.fonts.ready);
-  const tokens=async(p,selectors)=>p.evaluate(selectors=>selectors.map(selector=>{
-    const root=document.querySelector('#clinic-widget-root')?.shadowRoot||document;
-    const style=getComputedStyle(root.querySelector(selector));
-    return [style.fontSize,style.lineHeight,style.backgroundColor,style.paddingTop,style.paddingRight,style.borderRadius];
-  }),selectors);
-  const actual=await tokens(page,['.clinic-catalog__row','.clinic-catalog__row strong','.clinic-catalog__row small','.clinic-catalog__search','.clinic-shell__tabs button']);
-  const expected=await tokens(reference,['.direction-row','.direction-row strong','.direction-row small','.search','.tabs button']);
-  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Reference token mismatch '+JSON.stringify({actual,expected}));
+  const family=aura?'Geist':'Inter';
+  if(!fonts.length||fonts.some(font=>!font.isCustomFont||!font.familyName.startsWith(family)))throw new Error('Bundled '+family+' not rendered: '+JSON.stringify(fonts));
+  // Approved Aura list and the existing Orbit card, measured at 390 CSS pixels.
+  const actual = await catalog.locator('.clinic-catalog__row').first().evaluate(row => {
+    const panel = row.closest('[data-clinic-panel]');
+    const nodes = [row, row.querySelector('strong'), row.querySelector('small'),
+      panel.querySelector('.clinic-catalog__search'), panel.querySelector('.clinic-shell__tabs button')];
+    return nodes.map(el => {
+      const css = getComputedStyle(el);
+      return [css.fontSize, css.lineHeight, css.backgroundColor, css.paddingTop, css.paddingRight, css.borderRadius];
+    });
+  });
+  const transparent = 'rgba(0, 0, 0, 0)';
+  const expected = [
+    aura ? ['15.5px','23.25px',transparent,'10px','0px','0px']
+      : ['15.5px','23.25px','rgb(255, 255, 255)','15px','16px','16px'],
+    ['15px','21px',transparent,'0px','0px','0px'],
+    ['13px','19.5px',transparent,'0px','0px','0px'],
+    ['16px','22.4px',transparent,'8px','0px','0px'],
+    aura ? ['14px','17.08px',transparent,'4px','4px','10px']
+      : ['13px','16.9px',transparent,'8px','10px','9px'],
+  ];
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Component geometry mismatch '+JSON.stringify({actual,expected}));
+
+  async function checkPlaceholder(field) {
+    const ratio = await field.evaluate(input => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0,0,1,1);
+      const ancestors = [];
+      for (let el=input; el; el=el.parentElement) ancestors.push(el);
+      for (const el of ancestors.reverse()) {
+        ctx.fillStyle = getComputedStyle(el).backgroundColor;
+        ctx.fillRect(0,0,1,1);
+      }
+      function luminance() {
+        const [r,g,b] = Array.from(ctx.getImageData(0,0,1,1).data).map(channel => {
+          const v = channel/255;
+          return v <= 0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4;
+        });
+        return 0.2126*r + 0.7152*g + 0.0722*b;
+      }
+      const bg = luminance();
+      const placeholder = getComputedStyle(input,'::placeholder');
+      ctx.fillStyle = placeholder.color;
+      ctx.globalAlpha = Number(placeholder.opacity);
+      ctx.fillRect(0,0,1,1);
+      const fg = luminance();
+      return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+    });
+    if(ratio < 4.5) throw Error('Placeholder contrast '+ratio);
+  }
+  for(const mode of (aura ? ['light','dark'] : ['light'])) {
+    if(mode === 'dark') await page.locator('.clinic-shell__theme-toggle').click();
+    for(const [tab,field] of [
+      ['catalog','.clinic-catalog__search'], ['assistant','.clinic-shell__textarea'],
+      ['booking','.clinic-booking__field input[placeholder]'],
+    ]) {
+      await page.locator('[data-clinic-tab='+tab+']').click();
+      await checkPlaceholder(page.locator(field+':visible').first());
+    }
+  }
+  if(aura) await page.locator('.clinic-shell__theme-toggle').click();
+  await page.locator('[data-clinic-tab=catalog]').click();
   if(process.env.THREE_TABS_SCREENSHOT_DIR){
     fs.mkdirSync(process.env.THREE_TABS_SCREENSHOT_DIR,{recursive:true});
     await page.locator('[data-clinic-panel]').screenshot({path:path.join(process.env.THREE_TABS_SCREENSHOT_DIR,tenant+'-embedded-reference-width390.png')});
-    await reference.locator('.widget').screenshot({path:path.join(process.env.THREE_TABS_SCREENSHOT_DIR,tenant+'-reference-inter-width390.png')});
   }
   for(const size of ['100%','200%'])for(const width of [320,360,390,430,1280]){
     await page.evaluate(size=>document.documentElement.style.fontSize=size,size);
     await page.setViewportSize({width,height:900});
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    for(const tab of ['Услуги и цены','Запись','Помощник']){
+    const border=await page.locator('[data-clinic-panel]').evaluate(panel=>getComputedStyle(panel).borderTopWidth);
+    if(border!==(width<=520||!aura?'0px':'2px'))throw Error('Incorrect panel rim at '+width+': '+border);
+    for(const tab of ['Услуги и цены','Запись',aura?'Чат с ИИ':'ИИ-помощник']){
       await page.getByRole('tab',{name:tab,exact:true}).click();
       const bad=await page.locator('[data-clinic-panel]').evaluate(panel=>{
         const bounds=panel.getBoundingClientRect();
@@ -131,9 +195,17 @@ try{
           const rect=el.getBoundingClientRect();return rect.width&&rect.height&&(rect.left<bounds.left-1||rect.right>bounds.right+1);
         }).map(el=>el.className);
       });
+      if(aura && tab==='Чат с ИИ') {
+        const button=page.locator('.clinic-shell__welcome-actions .clinic-msg__link').first();
+        const padding=await button.evaluate(el=>getComputedStyle(el).paddingInlineStart);
+        if(padding!=='14px')throw Error('Host font changed the widget spacing: '+padding);
+      }
       if(bad.length)throw new Error(JSON.stringify({size,width,tab,bad}));
     }
   }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const motion=await page.locator('[data-clinic-panel]').evaluate(panel=>getComputedStyle(panel).animationName);
+  if(motion!=='none')throw Error('Panel still animates with reduced motion');
   await page.evaluate(()=>document.documentElement.style.fontSize='100%');
   await page.setViewportSize({width:390,height:560});
   await page.getByRole('tab',{name:'Запись',exact:true}).click();
@@ -141,8 +213,21 @@ try{
   await phone.fill('+79991234567');await phone.scrollIntoViewIfNeeded();
   const visible=await phone.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('[role=tabpanel]').getBoundingClientRect();return a.top>=b.top&&a.bottom<=b.bottom;});
   if(!visible)throw new Error('Active field inaccessible in shorter viewport');
+  await page.evaluate(()=>document.body.style.color='teal');
   await page.locator('[data-clinic-close]').click();
-  if(await page.evaluate(()=>window.scrollY)!==240)throw new Error('Host scroll was not restored');
+  const restored=await page.evaluate(()=>[
+    document.body.style.position,document.body.style.getPropertyPriority('position'),
+    document.body.style.top,getComputedStyle(document.body).top,getComputedStyle(document.body).left,
+    document.body.style.width,document.body.style.color,
+    document.documentElement.style.overflowX,document.documentElement.style.overflowY,
+  ]);
+  if(JSON.stringify(restored)!==JSON.stringify(['relative','important','7px','9px','5px','96%','teal','clip','auto']))
+    throw new Error('Host inline styles changed: '+JSON.stringify(restored));
+  if(Math.abs(await page.evaluate(()=>window.scrollY)-initialScroll)>0.01)throw new Error('Host scroll was not restored');
+  await page.locator('[data-clinic-launcher-open],[data-clinic-launcher]').first().click();
+  await page.evaluate(()=>document.body.style.width='93%');
+  await page.locator('[data-clinic-close]').click();
+  if(await page.evaluate(()=>document.body.style.width)!=='93%')throw Error('Widget replaced a newer host style');
   if(errors.length||forbidden.length)throw new Error(JSON.stringify({errors,forbidden}));
   console.log(JSON.stringify({passed:true,fonts,provider:0}));
 }finally{await browser.close();await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>hostServer.close(resolve))]);}

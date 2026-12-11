@@ -4,8 +4,13 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from tests.d2_ci_http import send, click
 from tests.test_d2_http_contract import FakeProvider, http_env, post
 from tests.test_d2_sim2_dialogues import raw, price, explanation, forbidden
+from tests.test_nikadent_price_authority_offline import native, request
+from tests.test_widget_catalog import admit_medical
 
 
 RUNNER = r'''
@@ -89,31 +94,38 @@ try {
   await page.locator('.clinic-price-card').waitFor();
   const cards = page.locator('.clinic-price-card');
   if (await cards.count() !== 1) throw new Error('Price duplicated');
-  if (await cards.locator('button').count() !== 3) throw new Error('Missing brands');
+  if (await cards.locator('.clinic-price-card__variants button').count() !== 3) throw new Error('Missing brands');
   if (!(await cards.textContent()).includes('76')) throw new Error('Missing exact price');
   if ((await page.locator('.clinic-turn .clinic-msg__body').allTextContents()).some(t => t.includes('76 200')))
     throw new Error('Duplicate prose price');
   const initialSid = fixtures.first.sid;
   const initialBodies = await page.locator('.clinic-turn:not(.clinic-turn--error)').count();
   const initialUsers = await page.locator('.clinic-msg--user').count();
-  const activePrice = cards.locator('.clinic-price-card__amount');
-  if (await cards.locator('[aria-pressed="true"]').innerText() !== 'Implantium') throw new Error('Initial tab not opened');
+  const activePrice = cards.locator('.clinic-price-card__summary .clinic-price-card__amount');
+  if (await cards.locator('.clinic-price-card__title').innerText() !== 'Implantium') throw new Error('Initial detail not opened');
+  const variantBack = page.getByRole('button',{name:'Все варианты',exact:true});
+  const openingCalls = await page.evaluate(()=>window.sent.length);
+  await variantBack.click();
+  await cards.locator('[aria-current="true"]').click();
+  if (await page.evaluate(()=>window.sent.length) !== openingCalls) throw new Error('Local navigation sent a request');
+  await variantBack.click();
   await cards.locator('button', {hasText:'Impro'}).click();
   await page.locator('[data-clinic-err]').waitFor();
   if (!(await activePrice.innerText()).includes('76')) throw new Error('Failed request changed visible price');
-  if (await cards.locator('[aria-pressed="true"]').innerText() !== 'Implantium') throw new Error('Optimistic tab change');
+  if (await cards.locator('.clinic-price-card__title').innerText() !== 'Implantium') throw new Error('Optimistic selection change');
   await page.getByRole('button', {name:'Повторить запрос',exact:true}).click();
-  await page.waitForFunction(() => document.querySelector('.clinic-price-card__amount').textContent.includes('85'));
+  await page.waitForFunction(() => document.querySelector('.clinic-price-card__summary .clinic-price-card__amount').textContent.includes('85'));
   const chosen = cards.last();
   if (!(await chosen.textContent()).includes('85')) throw new Error('Chosen offer not rendered');
   if (await cards.count() !== 1 || await page.locator('.clinic-msg--user').count() !== initialUsers
       || await page.locator('.clinic-turn:not(.clinic-turn--error)').count() !== initialBodies)
     throw new Error('Tab click appended a dialogue turn');
-  if (await chosen.locator('button:enabled').count() !== 3) throw new Error('Tabs lost after selection');
+  if (await chosen.locator('.clinic-price-card__variants button:enabled').count() !== 3) throw new Error('Variants lost after selection');
   if (!(await page.locator('#root').textContent()).includes('Адрес')) throw new Error('Independent address lost');
   // Observe every animation frame, including pending and final renders. A
   // settled final position alone misses the up/down jump reported by the owner.
   await page.waitForTimeout(600);
+  await chosen.getByRole('button',{name:'Все варианты',exact:true}).click();
   await page.evaluate(() => {
     const card = document.querySelector('.clinic-price-card');
     let scroller = card.parentElement;
@@ -133,9 +145,9 @@ try {
       if (window.observeCardScroll) requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
-    [...card.querySelectorAll('button')].find(b => b.textContent.includes('Nobel')).click();
   });
-  await page.waitForFunction(() => document.querySelector('.clinic-price-card__amount').textContent.includes('101'));
+  await chosen.getByRole('group',{name:'Варианты',exact:true}).getByRole('button',{name:/Nobel/}).click();
+  await page.waitForFunction(() => document.querySelector('.clinic-price-card__summary .clinic-price-card__amount').textContent.includes('101'));
   await page.waitForTimeout(600);
   const scroll = await page.evaluate(() => {
     window.observeCardScroll = false;
@@ -146,8 +158,9 @@ try {
     throw new Error('Brand switch moved card viewport: '+JSON.stringify(scroll));
   if (scroll.waitingIndicators)
     throw new Error('Brand switch displayed a waiting indicator');
+  await chosen.getByRole('button',{name:'Все варианты',exact:true}).click();
   await chosen.locator('button', {hasText:'Implantium'}).click();
-  await page.waitForFunction(() => document.querySelector('.clinic-price-card__amount').textContent.includes('76'));
+  await page.waitForFunction(() => document.querySelector('.clinic-price-card__summary .clinic-price-card__amount').textContent.includes('76'));
   const sent = await page.evaluate(() => window.sent);
   if (sent.length !== 6 || sent[1].ref !== 'price_select:classic.one_tooth.impro'
       || sent[1].ui_revision !== fixtures.first.revision || sent[1].q !== '' || sent[1].sid !== initialSid)
@@ -194,6 +207,7 @@ try {
     document.querySelector('#root').textContent.includes('Обычный текстовый ответ сохраняет постепенное появление текста.'));
   if (await cards.count() !== 2) throw new Error('Ordinary prose created a card');
   await page.evaluate(() => { window.returnTextSelection = true; });
+  await cards.first().getByRole('button',{name:'Все варианты',exact:true}).click();
   await cards.first().locator('button', {hasText:'Nobel Biocare'}).click();
   await page.waitForFunction(() => document.querySelector('.clinic-msg--bot:last-child')?.textContent.includes('Стоимость Nobel определяют после осмотра.') ||
     [...document.querySelectorAll('.clinic-msg--bot')].at(-1)?.textContent.includes('Стоимость Nobel определяют после осмотра.'));
@@ -203,6 +217,77 @@ try {
   console.log(JSON.stringify({passed:true,widths:[390,360],provider:0}));
 } finally { await browser.close(); await new Promise(r=>server.close(r)); }
 '''
+
+
+@pytest.mark.parametrize("tenant,service,count", [
+    ("nikadent", "removable_dentures", 4),
+    ("demo", "classic", 3),
+    ("demo_medical", "thyroid_ultrasound", 2),
+])
+def test_variant_list_returns_from_detail_in_browser(http_env, monkeypatch, tmp_path, tenant, service, count):
+    if tenant == "demo_medical":
+        admit_medical(http_env, monkeypatch)
+    client, _, use, _ = http_env
+    native(use, request(service))
+    sid = "variant-list"
+    first = send(client, client_id=tenant, sid=sid, request_id="first", q="Какие варианты и цены?")
+    part = next(part for part in first["ui"]["body_parts"] if part["kind"] == "price_card")
+    assert len(part["price"]["rows"]) == count
+    ref = part["choices"][-1]["reply_id"]
+    chosen = click(client, first, ref, request_id="chosen", client_id=tenant, sid=sid)
+    next_ref = part["choices"][0]["reply_id"]
+    next_choice = click(client, chosen, next_ref, request_id="next", client_id=tenant, sid=sid)
+    config = client.get("/api/widget-config", query_string={"client_id": tenant}).get_json()
+    payloads = tmp_path / "variant-list.json"
+    payloads.write_text(json.dumps(dict(config=config, first=first, chosen=chosen, ref=ref,
+                                       next_ref=next_ref, next_choice=next_choice, count=count)), encoding="utf-8")
+    runner = RUNNER.split("  await page.evaluate(async fixtures => {", 1)[0] + r'''
+  await page.setViewportSize({width:320,height:844});
+  await page.evaluate(async fixtures => {
+    const {mountWidget}=await import('/static/widget/widget.js');
+    window.sent=[];
+    window.fetch=async (url,options={})=>{
+      if(!String(url).endsWith('/ask/stream')) return Response.json({});
+      const body=JSON.parse(options.body);
+      window.sent.push(body);
+      const result=body.ref===fixtures.next_ref?fixtures.next_choice:body.ref?fixtures.chosen:fixtures.first;
+      const payload={...result,sid:body.sid||result.sid,request_id:body.request_id};
+      return new Response('event: ui\ndata: '+JSON.stringify(payload)+'\n\nevent: done\ndata: {}\n\n',
+        {headers:{'Content-Type':'text/event-stream'}});
+    };
+    mountWidget(document.querySelector('#root'),{...fixtures.config,apiBase:location.origin});
+    document.querySelector('[data-clinic-launcher-open],[data-clinic-launcher]').click();
+  },fixtures);
+  await page.locator('[data-clinic-input]').fill('Какие варианты и цены?');
+  await page.locator('[data-clinic-send]').click();
+  const card=page.locator('.clinic-price-card');
+  const selectedOffer=fixtures.ref.slice('price_select:'.length);
+  await card.locator(`[data-price-offer-id="${selectedOffer}"]`).click();
+  const back=card.getByRole('button',{name:'Все варианты',exact:true});
+  await back.click();
+  const group=card.getByRole('group',{name:'Варианты',exact:true});
+  if(await group.getByRole('button').count()!==fixtures.count)throw Error('Missing variants');
+  if(await group.locator('.clinic-price-card__amount').count()!==fixtures.count)throw Error('Missing previously published prices');
+  if(await card.locator('.clinic-price-card__summary').isVisible())throw Error('Detail still shown');
+  if(await group.getByRole('button').evaluateAll(buttons=>buttons.some(b=>b.scrollWidth>b.clientWidth)))throw Error('Overflow at 320 px');
+  if(await page.evaluate(()=>window.sent.length)!==2)throw Error('Returning to list sent a request');
+  await group.locator('[aria-current="true"]').click();
+  if(!await card.locator('.clinic-price-card__summary').isVisible())throw Error('Selected detail not restored');
+  if(await page.evaluate(()=>window.sent.length)!==2||await card.count()!==1)throw Error('Local navigation changed dialogue');
+  await back.click();
+  await group.getByRole('button').first().click();
+  await back.click();
+  if(await group.locator('.clinic-price-card__amount').count()!==fixtures.count)throw Error('Repeated selection lost prices');
+  const sent=await page.evaluate(()=>window.sent);
+  if(sent.length!==3||sent[2].ref!==fixtures.next_ref||sent[2].ui_revision!==fixtures.chosen.revision)throw Error('Lost selection revision');
+  if(failures.length)throw Error(failures.join('\n'));
+} finally { await browser.close(); await new Promise(resolve=>server.close(resolve)); }
+'''
+    result = subprocess.run(["node", "--input-type=module", "-"], input=runner,
+                            cwd=Path(__file__).resolve().parents[1],
+                            env={**os.environ, "CARDS_PAYLOADS": str(payloads)},
+                            text=True, encoding="utf-8", capture_output=True, timeout=70)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_real_card_fonts_selection_and_session_in_browser(http_env, tmp_path):
@@ -287,7 +372,7 @@ def test_overview_same_card_navigation_and_unknown_volume_in_browser(http_env, t
   await page.waitForFunction(() => document.querySelector('.clinic-price-card')?.textContent.includes('All-on-6') &&
     document.querySelectorAll('.clinic-price-card__services button').length === 2);
   await cards.locator('.clinic-price-card__services button', {hasText:'All-on-6'}).click();
-  await page.waitForFunction(() => document.querySelectorAll('.clinic-price-card__tabs:not(.clinic-price-card__volumes) button').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('.clinic-price-card__variants button').length === 3);
   if (await cards.count() !== 1) throw new Error('Navigation appended card');
   for (const intro of originalIntro) {
     if ((await page.locator('.clinic-msg__body').allTextContents()).includes(intro)) throw new Error('Stale overview introduction');

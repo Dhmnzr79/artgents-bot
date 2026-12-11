@@ -1,10 +1,11 @@
 import { setBotAnswerBody } from "./answer_format.js";
 import { createWidgetIcon } from './icons.js';
 
-export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect, getLatestRevision, rowGroups = null, showTitle = true, catalog = false, offerIdForChoice = choice => String(choice.reply_id || "").replace(/^price_select:/, "")}) {
+export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect, getLatestRevision, rowGroups = null, showTitle = true, catalog = false, compactPrice = false, offerIdForChoice = choice => String(choice.reply_id || "").replace(/^price_select:/, "")}) {
   let texts = [];
   let financialCard = null;
   const sections = new Map();
+  const variantLists = new Map();
   let promotionCount = 0;
   const svg = (name) => {
     if(name==='arrow'||name==='wallet'||name==='gift')return createWidgetIcon(name==='gift'?'promotion':name,'clinic-price-card__icon');
@@ -89,6 +90,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
     const card=document.createElement('section');card.className='clinic-price-card';
     const overview=Boolean(part.overview);
     const options=part.price.presentation==='options';
+    if(options && compactPrice)card.classList.add('clinic-price-list');
     card.setAttribute('aria-label',overview?'Услуги и цены':rows[0].service_name);
     financialCard=card;sections.clear();promotionCount=0;
     if(part.overview?.volume_choices?.length){
@@ -121,15 +123,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
     if(!options)card.classList.add('clinic-price-card--detail');
     if(!overview&&(showTitle||!options)){const title=document.createElement('h3');title.className='clinic-price-card__title';
       title.textContent=!options?(rows[0].variant_label||rows[0].service_name):rows[0].service_name;card.appendChild(title);}
-    if(!catalog&&!options&&(part.choices||[]).length>1){
-      const tabs=document.createElement('div');tabs.className='clinic-price-card__tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Вариант');
-      for(const choice of part.choices){
-        const active=offerIdForChoice(choice)===rows[0].offer_id;
-        const tab=document.createElement('button');tab.type='button';tab.className='clinic-price-card__tab';
-        tab.textContent=choice.label;tab.setAttribute('aria-pressed',String(active));tab.disabled=disabled();
-        tab.addEventListener('click',()=>{if(!active||message.revision!==getLatestRevision())select(choice,message.revision)});tabs.appendChild(tab);
-      }card.appendChild(tabs);
-    }
+    if(!catalog&&!options&&(part.choices||[]).length>1) variantLists.set(card,{part,row:rows[0]});
     const allChoices=[...(part.choices||[]),...(part.service_choices||[])];
     const displayRows=options&&rowGroups!==null?rowGroups.flatMap(group=>group.offer_ids.map((id,index)=>({row:rows.find(row=>row.offer_id===id),heading:index===0?group.title:null}))).filter(item=>item.row):rows.map(row=>({row,heading:null}));
     for(const {row,heading} of displayRows){
@@ -138,7 +132,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
       const item=document.createElement(options&&choice?'button':'div');
       item.className=options?'clinic-price-card__overview-row':'clinic-price-card__price-area';
       if(options)item.dataset.priceOfferId=row.offer_id;
-      if(options&&row.mode==='no_public_price'&&!catalog)item.classList.add('clinic-price-card__overview-row--description');
+      if(options && compactPrice)item.classList.add('clinic-list-row');
       if(options&&choice){item.type='button';item.disabled=disabled();item.addEventListener('click',()=>select(choice,message.revision));}
       if(options){const name=document.createElement('span');name.className='clinic-price-card__overview-name';name.textContent=overview?row.service_name:(row.variant_label||row.service_name);item.appendChild(name);}
       const amount=document.createElement('strong');amount.className='clinic-price-card__amount';
@@ -147,7 +141,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
       else if(!options)amount.classList.add('clinic-price-card__amount--single');
       if(!catalog||!options||row.mode!=='no_public_price')item.appendChild(amount);
       if(options&&choice){const arrow=svg('arrow');arrow.classList.add('clinic-price-card__row-arrow');item.appendChild(arrow);}
-      if(row.scope_text){const caption=document.createElement('p');caption.className='clinic-price-card__caption';if(!options)caption.appendChild(svg('extent'));const scope=document.createElement('span');scope.textContent=row.scope_text;caption.appendChild(scope);item.appendChild(caption);}
+      if(row.scope_text){const caption=document.createElement('p');caption.className='clinic-price-card__caption';if(!options&&!compactPrice)caption.appendChild(svg('extent'));const scope=document.createElement('span');scope.textContent=row.scope_text;caption.appendChild(scope);item.appendChild(caption);}
       card.appendChild(item);
     }
     bubble.appendChild(card);
@@ -162,7 +156,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
         for(const line of row.stages){
           // Frozen stage formatter separates its heading/amount from timing with '. '.
           const separator=line.indexOf('. ');
-          const body=document.createElement('div');body.className='clinic-price-card__detail-body';
+          const body=document.createElement('div');body.className='clinic-price-card__detail-body clinic-price-card__payment-stage';
           const heading=document.createElement('strong');heading.className='clinic-price-card__stage-title';
           heading.textContent=separator<0?line:line.slice(0,separator+1);body.appendChild(heading);
           if(separator>=0){const timing=document.createElement('p');timing.textContent=line.slice(separator+2);body.appendChild(timing);}
@@ -182,17 +176,157 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
         if(child.classList.contains('clinic-price-card__detail'))disclosures.append(child);
         else if(!child.classList.contains('clinic-price-card__promotion'))summary.append(child);
       }
-      card.prepend(summary);if(disclosures.children.length)summary.after(disclosures);
+      card.prepend(summary);
+      if(compactPrice) renderCompactDetails(card,summary,disclosures,svg('chevron'));
+      else if(disclosures.children.length)summary.after(disclosures);
+    }
+    const variants=variantLists.get(card);
+    if(variants){
+      const {part,row}=variants;
+      const content=[...card.children];
+      const list=document.createElement('div');
+      list.className='clinic-price-card__variants';
+      if(compactPrice)list.classList.add('clinic-price-list');
+      list.setAttribute('role','group');
+      list.setAttribute('aria-label','Варианты');
+      list.hidden=true;
+      const back=document.createElement('button');
+      back.type='button';
+      back.className='clinic-catalog__back clinic-price-card__variants-back';
+      const backLabel=document.createTextNode('Все варианты');
+      back.append(createWidgetIcon('arrow','clinic-catalog__back-icon','left'),backLabel);
+      back.setAttribute('aria-expanded','false');
+      const setListVisible=visible=>{
+        list.hidden=!visible;
+        backLabel.textContent=visible?'К выбранному варианту':'Все варианты';
+        back.setAttribute('aria-expanded',String(visible));
+        for(const child of content) child.hidden=visible;
+        if(visible) (list.querySelector('[aria-current="true"]:enabled')||list.querySelector('button:enabled'))?.focus();
+        else back.focus();
+      };
+      for(const choice of part.choices){
+        const id=offerIdForChoice(choice);
+        const active=id===row.offer_id;
+        const displayed=active ? row : part.variantRows?.find(item=>item.offer_id===id && item.source_client_id===clientId);
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='clinic-price-card__overview-row';
+        if(compactPrice)button.classList.add('clinic-list-row');
+        button.disabled=!(active && message.revision===getLatestRevision()) && disabled();
+        if(active) button.setAttribute('aria-current','true');
+        const name=document.createElement('span');
+        name.className='clinic-price-card__overview-name';
+        name.textContent=displayed?.variant_label||choice.label;
+        button.append(name);
+        if(displayed?.scope_text){
+          const caption=document.createElement('span');
+          caption.className='clinic-price-card__caption';
+          caption.textContent=displayed.scope_text;
+          button.append(caption);
+        }
+        if(displayed){
+          const amount=document.createElement('strong');
+          amount.className='clinic-price-card__amount';
+          if(compactPrice && displayed.mode==='no_public_price')amount.classList.add('clinic-price-card__amount--description');
+          amount.textContent=displayed.price_display_text;
+          button.append(amount);
+        }
+        const arrow=svg('arrow');
+        arrow.classList.add('clinic-price-card__row-arrow');
+        button.append(arrow);
+        button.addEventListener('click',()=>{
+          if(active && message.revision===getLatestRevision()) setListVisible(false);
+          else select(choice,message.revision);
+        });
+        list.append(button);
+      }
+      back.addEventListener('click',()=>setListVisible(list.hidden));
+      card.prepend(back,list);
     }
   }
   flushText();
+}
+
+function renderCompactDetails(card, summary, disclosures, arrow) {
+  card.classList.add('clinic-price-card--compact');
+  const conditions = document.createElement('details');
+  conditions.className = 'clinic-price-card__terms';
+  const heading = document.createElement('summary');
+  heading.append(document.createTextNode('Условия предложения'), arrow);
+  conditions.append(heading);
+  const normalize = text => text.trim().toLocaleLowerCase('ru-RU').replace(/[.!?]+$/, '');
+  const visibleFacts = new Set([
+    ...summary.querySelectorAll('.clinic-price-card__caption'),
+    ...disclosures.querySelectorAll('[data-price-section="includes"] li, [data-price-section="excludes"] li'),
+  ].map(item=>normalize(item.textContent)));
+  for (const section of disclosures.children) {
+    const key = section.dataset.priceSection;
+    if (key === 'conditions') {
+      for (const item of section.querySelectorAll('li')) {
+        if (visibleFacts.has(normalize(item.textContent))) item.remove();
+      }
+      if (!section.querySelector('li')) continue;
+    }
+    const block = document.createElement('section');
+    block.dataset.priceSection = key;
+    if (key !== 'conditions') {
+      const label = document.createElement('h4');
+      label.textContent = key === 'includes' ? 'Входит' : section.querySelector('summary span').textContent;
+      block.append(label);
+    }
+    if (key === 'includes') {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = [...section.querySelectorAll('li')].map(item => item.textContent).join('; ');
+      block.append(paragraph);
+    } else {
+      block.append(...[...section.children].filter(child => child.tagName !== 'SUMMARY'));
+    }
+    if (key === 'conditions') {
+      const list = block.querySelector('ul');
+      if (list.childElementCount === 1) {
+        const paragraph = document.createElement('div');
+        paragraph.append(...list.firstElementChild.childNodes);
+        list.replaceWith(paragraph);
+      }
+    }
+    if (key === 'payment') {
+      const stages = block.querySelectorAll('.clinic-price-card__payment-stage');
+      if (stages.length) {
+        const list = document.createElement('ol');
+        list.className = 'clinic-price-card__payment-stages';
+        stages[0].before(list);
+        for (const stage of stages) {
+          const item = document.createElement('li');
+          item.append(...stage.childNodes);
+          list.append(item);
+          stage.remove();
+        }
+      }
+    }
+    if (key === 'includes' || key === 'excludes') summary.append(block);
+    else conditions.append(block);
+  }
+  if (conditions.childElementCount > 1) summary.append(conditions);
 }
 
 export function mergePriceMessage(old, turn, selectedRef) {
   const cardIndex=old.bodyParts.findIndex(part=>part.kind==='price_card');
   const nextCardIndex=turn.bodyParts.findIndex(part=>part.kind==='price_card');
   if(cardIndex<0||nextCardIndex<0)return false;
-  const nextCard=turn.bodyParts[nextCardIndex],overview=old.bodyParts[cardIndex].overview;
+  const previousCard=old.bodyParts[cardIndex];
+  const nextCard=turn.bodyParts[nextCardIndex],overview=previousCard.overview;
+  const isVariantSelection=String(selectedRef).startsWith("price_select:");
+  let replacement=nextCard;
+  if(isVariantSelection){
+    const allowedOffers=new Set((nextCard.choices||[]).map(choice=>String(choice.reply_id).replace(/^price_select:/,'')));
+    const rowsByOffer=new Map();
+    for(const row of [...(previousCard.variantRows||[]),...(previousCard.price?.rows||[]),...(nextCard.price?.rows||[])]){
+      if(row.source_client_id===nextCard.price?.source_client_id && allowedOffers.has(row.offer_id)){
+        rowsByOffer.set(row.offer_id,row);
+      }
+    }
+    replacement={...nextCard,variantRows:[...rowsByOffer.values()]};
+  }
   if(!old.volumeNavigation&&overview?.volume_choices?.length)old.volumeNavigation={revision:old.revision,choices:overview.volume_choices.map(c=>c.candidate)};
 // Replace price-owned content at its existing anchors. Independent
 // text (e.g. an address between price and promotion) stays in place.
@@ -206,7 +340,7 @@ old.bodyParts.forEach((part, index) => {
     if (index > cardIndex && !afterInserted) { merged.push(...after); afterInserted = true; }
   } else if (index === cardIndex) {
     if (!beforeInserted) { merged.push(...before); beforeInserted = true; }
-    merged.push(nextCard);
+    merged.push(replacement);
   } else merged.push(part);
 });
 if (!afterInserted) merged.push(...after);

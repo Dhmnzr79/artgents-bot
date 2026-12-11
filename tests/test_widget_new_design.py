@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize('tenant,design,brand', [
-    ('demo', 'aura', '#0C2FE0'), ('demo_medical', 'orbit', '#196E76'), ('nikadent', 'orbit', '#762E94'),
+    ('demo', 'aura', '#0C2FE0'), ('demo_medical', 'orbit', '#196E76'), ('nikadent', 'aura', '#662482'),
 ])
 def test_client_design_and_authored_icons(tenant, design, brand):
     from core.client_config_loader import load_widget_presentation_v1, merge_widget_brand_presentation
@@ -66,6 +66,21 @@ def test_three_themes_mobile_layout_and_clear_private_context(http_env, monkeypa
             previous = responses[ref]
         assert len(wire.calls) == 2
         fixture['dialogue'] = responses
+        if tenant == 'nikadent':
+            native(http_env[2], request('removable_dentures'))
+            sid = 'nikadent-design-parity'
+            overview = send(client, client_id=tenant, sid=sid, request_id='options', q='Сколько стоят съёмные протезы?')
+            price = next(part for part in overview['ui']['body_parts'] if part['kind'] == 'price_card')
+            replies = [overview]
+            assert len(price['choices']) == 4
+            for index, choice in enumerate(price['choices']):
+                ref = choice['reply_id']
+                selected = click(client, replies[-1], ref, request_id=f'offer-{index}', client_id=tenant, sid=sid)
+                selected_card = next(part for part in selected['ui']['body_parts'] if part['kind'] == 'price_card')
+                assert selected_card['price']['presentation'] == 'detail'
+                assert [row['offer_id'] for row in selected_card['price']['rows']] == [ref.removeprefix('price_select:')]
+                replies.append(selected)
+            fixture['variantReplies'] = replies
     payload = tmp_path / 'design-fixtures.json'
     payload.write_text(json.dumps(fixtures, ensure_ascii=False), encoding='utf-8')
     runner = RUNNER.split('  await page.evaluate(async fixtures => {', 1)[0]
@@ -76,3 +91,6 @@ def test_three_themes_mobile_layout_and_clear_private_context(http_env, monkeypa
     assert result.returncode == 0, result.stdout + result.stderr
     assert '"tenants":3' in result.stdout
     assert '"provider":0' in result.stdout
+    evidence = json.loads(result.stdout.splitlines()[-1])
+    nika = next(fixture for fixture in fixtures if fixture['config']['clientId'] == 'nikadent')
+    assert evidence['nikadentOffersCompared'] == sum(len(service['details']) for service in nika['catalog']['services']) > 0

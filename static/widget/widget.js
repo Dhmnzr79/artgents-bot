@@ -79,17 +79,6 @@ function _rgbCss(rgb) {
   return `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`;
 }
 
-/** Light tint for composer/capsule (mix brand with white). */
-function _mixHexWithWhite(hex, whiteRatio) {
-  const rgb = _hexToRgb(hex);
-  if (!rgb) return "";
-  const w = Math.min(1, Math.max(0, whiteRatio));
-  const mix = (c) => Math.round(c + (255 - c) * w);
-  return `#${mix(rgb[0]).toString(16).padStart(2, "0")}${mix(rgb[1])
-    .toString(16)
-    .padStart(2, "0")}${mix(rgb[2]).toString(16).padStart(2, "0")}`;
-}
-
 /** Darken hex for fallback action / hover (ratio 0…1). */
 function _darkenHex(hex, ratio = 0.1) {
   const rgb = _hexToRgb(hex);
@@ -108,56 +97,28 @@ function _darkenHex(hex, ratio = 0.1) {
  */
 function applyWidgetTheme(shellEl, theme) {
   if (!shellEl || !theme || typeof theme !== "object") return;
-  const promoBackground = String(theme.promoBackground || "").trim();
   const promoAccent = String(theme.promoAccent || "").trim();
-  if (/^#[0-9a-f]{6}$/i.test(promoBackground)) {
-    shellEl.style.setProperty("--clinic-promo-bg", promoBackground);
-    shellEl.style.setProperty("--clinic-promo-hover", _darkenHex(promoBackground, 0.025));
-  }
   if (/^#[0-9a-f]{6}$/i.test(promoAccent)) {
     shellEl.style.setProperty("--clinic-promo-accent", promoAccent);
   }
   const brand = String(theme.brand || "").trim();
   if (!brand) return;
-  const action = brand;
-  const actionHover = _darkenHex(action, 0.1);
-
+  const rgb = _hexToRgb(brand);
+  if (!rgb) return;
+  const hover = _darkenHex(brand, 0.1);
+  function contrastingInk(channels) {
+    const linear = channels.map(channel => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    return luminance > 0.179 ? "#000000" : "#ffffff";
+  }
   shellEl.style.setProperty("--clinic-brand", brand);
-  shellEl.style.setProperty("--clinic-action", action);
-  shellEl.style.setProperty("--clinic-action-hover", actionHover);
-
-  const brandRgb = _hexToRgb(brand);
-  const actionRgb = _hexToRgb(action);
-  if (brandRgb) {
-    const inkFor=rgb=>{
-      const linear=rgb.map(value=>{const v=value/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
-      const luminance=linear[0]*.2126+linear[1]*.7152+linear[2]*.0722;
-      return luminance>.179?'#000000':'#ffffff';
-    };
-    shellEl.style.setProperty('--clinic-on-brand',inkFor(brandRgb));
-    shellEl.style.setProperty('--clinic-on-brand-hover',inkFor(_hexToRgb(actionHover)));
-    const rgb = _rgbCss(brandRgb);
-    shellEl.style.setProperty("--clinic-brand-rgb", rgb);
-    shellEl.style.setProperty("--clinic-chip-border", brand);
-    shellEl.style.setProperty("--clinic-shadow", `0 8px 32px rgba(${rgb}, 0.14)`);
-    shellEl.style.setProperty("--clinic-shadow-soft", `0 4px 16px rgba(${rgb}, 0.1)`);
-    shellEl.style.setProperty("--clinic-bg-tint", _mixHexWithWhite(brand, 0.96));
-    shellEl.style.setProperty("--clinic-composer-bg", _mixHexWithWhite(brand, 0.97));
-    shellEl.style.setProperty("--clinic-composer-border", brand);
-    shellEl.style.setProperty("--clinic-composer-focus-border", brand);
-    shellEl.style.setProperty(
-      "--clinic-composer-focus-shadow",
-      `0 10px 28px rgba(${rgb}, 0.12)`
-    );
-  }
-  if (actionRgb) {
-    const argb = _rgbCss(actionRgb);
-    shellEl.style.setProperty("--clinic-action-rgb", argb);
-    shellEl.style.setProperty(
-      "--clinic-focus",
-      `0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 4px rgba(${argb}, 0.32)`
-    );
-  }
+  shellEl.style.setProperty("--clinic-brand-rgb", _rgbCss(rgb));
+  shellEl.style.setProperty("--clinic-action-hover", hover);
+  shellEl.style.setProperty("--clinic-on-brand", contrastingInk(rgb));
+  shellEl.style.setProperty("--clinic-on-brand-hover", contrastingInk(_hexToRgb(hover)));
 }
 
 /** @param {string | undefined} apiBase @param {string | undefined} path */
@@ -517,16 +478,21 @@ function scrollToLastTurnStart(feedEl) {
   const scrollerRect = scroller.getBoundingClientRect();
   const effectiveViewH = scroller.clientHeight - (scroller === main ? headerH : 0);
 
+  const behavior = prefersReducedMotion() ? "instant" : "smooth";
   if (turnRect.height + TURN_SCROLL_TOP_GAP_PX > effectiveViewH) {
     const target =
       scroller.scrollTop +
       (turnRect.top - scrollerRect.top) -
       (scroller === main ? headerH : 0) -
       TURN_SCROLL_TOP_GAP_PX;
-    scroller.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+    scroller.scrollTo({ top: Math.max(0, target), behavior });
   } else {
-    scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior });
   }
+}
+
+function prefersReducedMotion() {
+  return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function _updateLiveBubble(bubble, text, feed) {
@@ -693,6 +659,8 @@ export function mountWidget(root, config, { pagePath } = {}) {
   }
 
   const apiBase = config.apiBase ?? "";
+  const isAura = config.design === "aura";
+  const assistantTabLabel = isAura ? "Чат с ИИ" : "ИИ-помощник";
   const clientId = String(config.clientId).trim();
   const sidStorageKey = `${STORAGE_SID}:${clientId}`;
   const teaserStorageKey = `${STORAGE_LAUNCHER_TEASER}:${clientId}`;
@@ -844,22 +812,29 @@ export function mountWidget(root, config, { pagePath } = {}) {
                 </span>
               </div>
               <div class="clinic-shell__header-text">
-                <span class="clinic-shell__header-name" data-clinic-header-name>Помощник клиники <span class="clinic-shell__ai-badge">AI</span></span>
-                <span class="clinic-shell__header-status" data-clinic-header-online></span>
+                <span class="clinic-shell__header-name" data-clinic-header-name>${isAura
+                  ? '<span data-clinic-assistant-name></span><span class="clinic-shell__role">ИИ-помощник клиники</span>'
+                  : 'Помощник клиники <span class="clinic-shell__ai-badge">AI</span>'}</span>
+                ${isAura ? "" : '<span class="clinic-shell__header-status" data-clinic-header-online></span>'}
               </div>
             </div>
             <div class="clinic-shell__header-actions">
+              ${isAura ? `<button type="button" class="clinic-shell__theme-toggle" aria-label="Тёмная тема" aria-pressed="false" title="Включить тёмную тему">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="clinic-moon" d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7Z"/>
+                  <g class="clinic-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+                </svg></button>` : ""}
               <button type="button" class="clinic-shell__header-close clinic-btn-icon clinic-btn-ghost" data-clinic-close title="Свернуть" aria-label="Свернуть чат">−</button>
             </div>
           </header>
           <nav class="clinic-shell__tabs" role="tablist" aria-label="Разделы помощника">
-            <button type="button" role="tab" aria-selected="true" data-clinic-tab="assistant">ИИ-помощник</button>
+            <button type="button" role="tab" aria-selected="true" data-clinic-tab="assistant">${assistantTabLabel}</button>
             <button type="button" role="tab" aria-selected="false" data-clinic-tab="catalog">Услуги и цены</button>
             <button type="button" role="tab" aria-selected="false" data-clinic-tab="booking">Запись</button>
           </nav>
         </div>
         <main class="clinic-shell__main" aria-label="Содержимое помощника">
-          <div class="clinic-shell__feed" role="tabpanel" aria-label="ИИ-помощник" data-clinic-feed></div>
+          <div class="clinic-shell__feed" role="tabpanel" aria-label="${assistantTabLabel}" data-clinic-feed></div>
           <section class="clinic-shell__tab-panel" role="tabpanel" aria-label="Услуги и цены" data-clinic-catalog-panel hidden><div data-clinic-catalog></div></section>
           <section class="clinic-shell__tab-panel" role="tabpanel" aria-label="Запись" data-clinic-booking-panel hidden>
             <div data-clinic-booking></div>
@@ -909,7 +884,7 @@ export function mountWidget(root, config, { pagePath } = {}) {
     input.focus({preventScroll:true});
     input.setSelectionRange(input.value.length,input.value.length);
   }
-  const catalog=mountCatalog(root.querySelector('[data-clinic-catalog]'),{apiBase,clientId,onApply:(selection,mount)=>booking.open(selection,mount),onAsk:openCatalogQuestion});
+  const catalog=mountCatalog(root.querySelector('[data-clinic-catalog]'),{apiBase,clientId,compactPrice:isAura,onApply:(selection,mount)=>booking.open(selection,mount),onAsk:openCatalogQuestion});
   const booking=createBookingForm({apiBase,clientId,getSid:()=>{let sid=getSid();if(!sid){sid=crypto.randomUUID();setSid(sid);}return sid;},getCatalog:()=>catalog.getData(),onEvent:trackWidget});
   let activeTab='assistant';
   const tabScroll={assistant:0,catalog:0,booking:0};
@@ -950,14 +925,25 @@ export function mountWidget(root, config, { pagePath } = {}) {
   for (const el of root.querySelectorAll("[data-clinic-launcher-tagline]")) {
     el.textContent = launcherTagline;
   }
-  fillHeaderStatus(root.querySelector("[data-clinic-header-online]"), config);
+  if (isAura) {
+    root.querySelector("[data-clinic-assistant-name]").textContent = config.botName;
+    const themeToggle = root.querySelector(".clinic-shell__theme-toggle");
+    themeToggle.onclick = () => {
+      const dark = shell.dataset.mode !== "dark";
+      shell.dataset.mode = dark ? "dark" : "light";
+      themeToggle.setAttribute("aria-pressed", String(dark));
+      themeToggle.title = dark ? "Включить светлую тему" : "Включить тёмную тему";
+    };
+  } else {
+    fillHeaderStatus(root.querySelector("[data-clinic-header-online]"), config);
+  }
 
   const alt = (config.botName || "Бот").trim();
   if (avatarImg) {
     avatarImg.alt = alt;
     avatarImg.src = resolvedAvatarUrl;
   }
-  hAvatar.alt = alt;
+  hAvatar.alt = isAura ? config.onlineLabel : alt;
   hAvatar.src = resolvedAvatarUrl;
 
   const videoAspectMode =
@@ -1239,8 +1225,7 @@ export function mountWidget(root, config, { pagePath } = {}) {
     renderFeed();
   }
 
-  /** @type {number} */
-  let bodyScrollLockY = 0;
+  let hostScrollLock = null;
   /** @type {(() => void) | null} */
   let mobileViewportHandler = null;
 
@@ -1259,25 +1244,56 @@ export function mountWidget(root, config, { pagePath } = {}) {
   }
 
   function lockHostPageScroll() {
-    bodyScrollLockY = window.scrollY;
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-    document.body.style.position = "fixed";
-    document.body.style.top = `-${bodyScrollLockY}px`;
-    document.body.style.left = "0";
-    document.body.style.right = "0";
-    document.body.style.width = "100%";
+    if (hostScrollLock) return;
+    const { scrollX, scrollY } = window;
+    function lock(style, properties) {
+      const original = style.cssText;
+      for (const [name, value] of Object.entries(properties)) {
+        style.setProperty(name, value, style.getPropertyPriority(name));
+      }
+      const applied = document.createElement("div").style;
+      applied.cssText = style.cssText;
+      return () => {
+        if (style.cssText === applied.cssText) {
+          style.cssText = original;
+          return;
+        }
+
+        // Rebuild off-DOM so physical and logical declarations keep their cascade
+        // order. Replay only the site's edits made while our scroll lock was active.
+        const restored = document.createElement("div").style;
+        restored.cssText = original;
+        for (const name of applied) {
+          if (!style.getPropertyValue(name)) restored.removeProperty(name);
+        }
+        for (const name of style) {
+          const value = style.getPropertyValue(name);
+          const priority = style.getPropertyPriority(name);
+          if (value !== applied.getPropertyValue(name) || priority !== applied.getPropertyPriority(name)) {
+            restored.removeProperty(name);
+            restored.setProperty(name, value, priority);
+          }
+        }
+        style.cssText = restored.cssText;
+      };
+    }
+    const overflow = { "overflow-x": "hidden", "overflow-y": "hidden" };
+    hostScrollLock = {
+      scrollX, scrollY,
+      restoreRoot: lock(document.documentElement.style, overflow),
+      restoreBody: lock(document.body.style, {
+        ...overflow, position: "fixed", top: `${-scrollY}px`, left: `${-scrollX}px`, right: "0px", width: "100%",
+      }),
+    };
   }
 
   function unlockHostPageScroll() {
-    document.documentElement.style.overflow = "";
-    document.body.style.overflow = "";
-    document.body.style.position = "";
-    document.body.style.top = "";
-    document.body.style.left = "";
-    document.body.style.right = "";
-    document.body.style.width = "";
-    window.scrollTo(0, bodyScrollLockY);
+    if (!hostScrollLock) return;
+    const { scrollX, scrollY, restoreRoot, restoreBody } = hostScrollLock;
+    hostScrollLock = null;
+    restoreRoot();
+    restoreBody();
+    window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
   }
 
   function bindMobileViewportListeners() {
@@ -1325,11 +1341,9 @@ export function mountWidget(root, config, { pagePath } = {}) {
         input.focus();
       }
     } else {
-      if (isMobileViewport()) {
-        unlockHostPageScroll();
-        unbindMobileViewportListeners();
-      }
-      if (wasOpen) launcherControl?.focus();
+      unlockHostPageScroll();
+      unbindMobileViewportListeners();
+      if (wasOpen) launcherControl?.focus({ preventScroll: true });
     }
   }
 
@@ -1438,10 +1452,7 @@ export function mountWidget(root, config, { pagePath } = {}) {
 
   function shouldSkipPseudoStream() {
     if (typeof document !== "undefined" && document.hidden) return true;
-    return (
-      typeof matchMedia !== "undefined" &&
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
+    return prefersReducedMotion();
   }
 
   /** @param {string} text */
@@ -1919,7 +1930,12 @@ export function mountWidget(root, config, { pagePath } = {}) {
       textP.classList.add("is-done");
       textP.appendChild(textBody);
       lead.appendChild(textP);
-      const orb=document.createElement('span');orb.className='clinic-shell__welcome-orb';orb.setAttribute('aria-hidden','true');lead.appendChild(orb);
+      if (!isAura) {
+        const orb = document.createElement('span');
+        orb.className = 'clinic-shell__welcome-orb';
+        orb.setAttribute('aria-hidden','true');
+        lead.appendChild(orb);
+      }
 
       card.appendChild(lead);
 
@@ -1996,15 +2012,15 @@ export function mountWidget(root, config, { pagePath } = {}) {
         const promo = document.createElement("button");
         promo.type = "button";
         promo.className = "clinic-shell__welcome-promo";
-        const icon=createWidgetIcon('promotion','clinic-shell__promo-icon');
+        const icon=createWidgetIcon('promotion',isAura ? 'clinic-msg__link-icon' : 'clinic-shell__promo-icon');
         const copy = document.createElement("span");
         const title = document.createElement("strong");
         title.textContent = promotion.title;
         const subtitle = document.createElement("small");
         subtitle.textContent = promotion.subtitle;
-        const arrow=createWidgetIcon('arrow','clinic-msg__link-chevron');
         copy.append(title, subtitle);
-        promo.append(icon, copy, arrow);
+        promo.append(icon, copy);
+        if (!isAura) promo.append(createWidgetIcon('arrow','clinic-msg__link-chevron'));
         promo.addEventListener("click", () => {
           if (state.pending || state.retryBody) return;
           transitionFromWelcome(() => {
@@ -2041,7 +2057,7 @@ export function mountWidget(root, config, { pagePath } = {}) {
       bubble.className = "clinic-msg clinic-msg--bot";
       const text = String(m.text || "").trim();
       if (m.bodyParts?.some((part) => part.kind === "price_card")) {
-        renderPriceBody(bubble, m, {clientId, isDisabled: () => state.pending || Boolean(state.retryBody) || m.historyExpired || isActiveLeadFlowPayload(state.lastPayload), onSelect: (choice,revision) => void sendAsk({ref:choice.reply_id,ui_revision:revision,q:'',priceMessage:m}), getLatestRevision: () => state.lastPayload?.revision});
+        renderPriceBody(bubble, m, {clientId, compactPrice:isAura, isDisabled: () => state.pending || Boolean(state.retryBody) || m.historyExpired || isActiveLeadFlowPayload(state.lastPayload), onSelect: (choice,revision) => void sendAsk({ref:choice.reply_id,ui_revision:revision,q:'',priceMessage:m}), getLatestRevision: () => state.lastPayload?.revision});
       } else if (text) {
         const body = document.createElement("div");
         body.className = "clinic-msg__body";

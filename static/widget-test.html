@@ -7,34 +7,78 @@
   <link rel="stylesheet" href="widget/widget.css">
   <style>
     .panel, .panel * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100svh; background: #10142b; color: #e8eaf0; font: 15px/1.45 system-ui, sans-serif; }
-    .panel { width: min(680px, 100%); padding: 28px; }
-    .panel header { margin-bottom: 20px; }
-    .panel .eyebrow { color: #929ab9; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+    body {
+      --panel-scheme: dark;
+      --panel-background: #10142b;
+      --panel-text: #e8eaf0;
+      --panel-secondary: #929ab9;
+      --panel-muted: #aeb5ce;
+      --panel-card: #191f3a;
+      --panel-border: #343c5a;
+      --panel-control: #252d4c;
+      --panel-control-hover: #303a60;
+      --panel-control-border: #454f73;
+      --panel-control-text: #f2f4ff;
+      --panel-focus: #a8b9ff;
+      --panel-link: #b5c4ff;
+      --panel-checking: #e6b95b;
+      --panel-ready: #4dd6a0;
+      --panel-offline: #f58c8c;
+      margin: 0;
+      min-height: 100svh;
+      background: var(--panel-background);
+      color: var(--panel-text);
+      font: 15px/1.45 system-ui, sans-serif;
+    }
+    body[data-panel-theme="light"] {
+      --panel-scheme: light;
+      --panel-background: #eef1f7;
+      --panel-text: #18213b;
+      --panel-secondary: #53617d;
+      --panel-muted: #485570;
+      --panel-card: #fff;
+      --panel-border: #cdd5e3;
+      --panel-control: #f6f8fc;
+      --panel-control-hover: #e7edf9;
+      --panel-control-border: #aab8cf;
+      --panel-control-text: #1d2a49;
+      --panel-focus: #2449dc;
+      --panel-link: #193eb4;
+      --panel-checking: #a06606;
+      --panel-ready: #137653;
+      --panel-offline: #bb3947;
+    }
+    .panel { width: min(680px, 100%); padding: 28px; color-scheme: var(--panel-scheme); }
+    .panel header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .panel .eyebrow { color: var(--panel-secondary); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+    .panel .panel-theme { display: flex; align-items: center; gap: 8px; color: var(--panel-muted); font-size: 13px; }
     .panel h1 { margin: 6px 0; font-size: 26px; font-weight: 600; }
     .panel h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
     .panel p { margin: 8px 0 0; }
-    .panel .muted { color: #aeb5ce; font-size: 13px; }
-    .panel .card { padding: 18px; border: 1px solid #343c5a; border-radius: 14px; background: #191f3a; margin-bottom: 12px; }
+    .panel .muted { color: var(--panel-muted); font-size: 13px; }
+    .panel .card { padding: 18px; border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel-card); margin-bottom: 12px; }
     .panel .status-row, .panel .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .panel .status-row { justify-content: space-between; }
     .panel .status { display: inline-flex; gap: 9px; align-items: center; font-weight: 600; }
-    .panel .dot { width: 9px; height: 9px; border-radius: 50%; background: #e6b95b; flex: 0 0 auto; }
-    .panel [data-state="ready"] .dot { background: #4dd6a0; }
-    .panel [data-state="offline"] .dot { background: #f58c8c; }
-    .panel button { padding: 10px 14px; min-height: 40px; border: 1px solid #454f73; border-radius: 9px; background: #252d4c; color: #f2f4ff; font: inherit; cursor: pointer; }
-    .panel button:hover { background: #303a60; }
-    .panel button:focus-visible, .panel a:focus-visible { outline: 2px solid #a8b9ff; outline-offset: 3px; }
+    .panel .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--panel-checking); flex: 0 0 auto; }
+    .panel [data-state="ready"] .dot { background: var(--panel-ready); }
+    .panel [data-state="offline"] .dot { background: var(--panel-offline); }
+    .panel button, .panel select { border: 1px solid var(--panel-control-border); border-radius: 9px; background: var(--panel-control); color: var(--panel-control-text); font: inherit; cursor: pointer; }
+    .panel button { padding: 10px 14px; min-height: 40px; }
+    .panel select { padding: 8px; max-width: 100%; }
+    .panel .client-picker select { margin: 0 8px 12px; }
+    .panel button:hover { background: var(--panel-control-hover); }
+    .panel :is(button, a, select):focus-visible { outline: 2px solid var(--panel-focus); outline-offset: 3px; }
     .panel button:disabled { opacity: .5; cursor: default; }
-    .panel button.primary { background: #0c2fe0; border-color: #0c2fe0; }
+    .panel button.primary { background: #0c2fe0; border-color: #0c2fe0; color: #f2f4ff; }
     .panel button.primary:hover { background: #2449f2; }
     .panel .command { display: flex; align-items: center; gap: 12px; }
-    .panel .command code { flex: 1; min-width: 0; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; color: #e2e7ff; user-select: all; }
-    .panel .notice { min-height: 19px; font-size: 13px; color: #aeb5ce; }
+    .panel .command code { flex: 1; min-width: 0; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+    .panel .notice { min-height: 19px; font-size: 13px; color: var(--panel-muted); }
     .panel .themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .panel .themes button { font-size: 13px; padding: 8px 10px; text-align: left; }
-    .panel .footer { display: flex; gap: 16px; font-size: 12px; color: #929ab9; }
-    .panel .footer a { color: #b5c4ff; }
+    .panel .footer { display: flex; gap: 16px; font-size: 12px; color: var(--panel-secondary); }
+    .panel a { color: var(--panel-link); }
     /* The reset action now lives in this panel; its keyboard shortcut remains. */
     .clinic-dev-reset { display: none; }
     @media (max-width: 580px) {
@@ -63,7 +107,7 @@
     }
     .panel .view-tabs, .panel .question-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .panel .question-tabs button { min-height: 32px; padding: 6px 9px; font-size: 12px; }
-    .panel button[role="tab"][aria-selected="true"] { background: #0c2fe0; border-color: #4969ff; }
+    .panel button[role="tab"][aria-selected="true"] { background: #0c2fe0; border-color: #4969ff; color: #f2f4ff; }
     .panel .themes button:hover { border-color: #8297df; }
     .panel .question-group[hidden], .panel [role="tabpanel"][hidden] { display: none; }
   </style>
@@ -71,9 +115,18 @@
 <body>
   <main class="panel">
     <header>
-      <div class="eyebrow">Artgents · Local demo</div>
-      <h1>Панель тестирования бота</h1>
-      <p class="muted">Запустите один раз — тестируйте здесь.</p>
+      <div>
+        <div class="eyebrow">Artgents · Local demo</div>
+        <h1>Панель тестирования бота</h1>
+        <p class="muted">Запустите один раз — тестируйте здесь.</p>
+      </div>
+      <label class="panel-theme">
+        Фон панели
+        <select id="panel-theme">
+          <option value="dark">Тёмный</option>
+          <option value="light">Светлый</option>
+        </select>
+      </label>
     </header>
     <section class="card" aria-labelledby="connection-heading">
       <div class="status-row">
@@ -87,15 +140,15 @@
     <section class="card" aria-labelledby="controls-heading">
       <h2 id="controls-heading">Чат</h2>
       <p class="client-picker"><label for="client-select">Клиника</label>
-        <select id="client-select" style="font:inherit;padding:8px;margin:0 8px 12px">
+        <select id="client-select">
           <option value="demo">Демо</option>
           <option value="demo_medical">АртМед · медцентр</option>
           <option value="nikadent">НикаДент</option>
         </select>
-        <a id="client-new-tab" target="_blank" rel="noopener" style="color:#b5c4ff">Открыть отдельно</a>
+        <a id="client-new-tab" target="_blank" rel="noopener">Открыть отдельно</a>
       </p>
       <p class="client-picker"><label for="page-select">Страница сайта</label>
-        <select id="page-select" style="font:inherit;padding:8px;margin:0 8px 12px"></select>
+        <select id="page-select"></select>
         <span id="page-preview-path" class="muted"></span>
       </p>
       <div class="actions">

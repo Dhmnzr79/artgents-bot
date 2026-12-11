@@ -7,5 +7,4 @@ avatar_url: "/static/clients/demo/avatar.png"
 
 colors:
   brand: "#0C2FE0"
-  promo_background: "#F0F4FF"
-  promo_accent: "#6C7EA6"
+  promo_accent: "#81BFC5"

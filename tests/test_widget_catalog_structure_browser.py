@@ -89,7 +89,10 @@ STRUCTURE=r'''
     await page.evaluate(size=>document.documentElement.style.fontSize=size,size);await page.setViewportSize({width,height:900});
     const bad=await rows.evaluateAll(rows=>rows.map(row=>{
       const amount=row.querySelector('.clinic-price-card__amount')?.getBoundingClientRect(),arrow=row.querySelector('.clinic-price-card__row-arrow').getBoundingClientRect();
-      return row.scrollWidth>row.clientWidth+1||(amount&&(arrow.top<amount.bottom-1||Math.abs(arrow.right-amount.right)>1));
+      const css=getComputedStyle(row),bounds=row.getBoundingClientRect();
+      const right=bounds.right-parseFloat(css.borderRightWidth)-parseFloat(css.paddingRight);
+      return row.scrollWidth>row.clientWidth+1 || Math.abs(arrow.right-right)>1
+        || (amount && (amount.right>arrow.left || arrow.bottom<amount.top || arrow.top>amount.bottom));
     }).some(Boolean));
     if(bad)throw new Error('Price/arrow layout '+size+'/'+width);
   }
@@ -99,7 +102,7 @@ STRUCTURE=r'''
     if(await row.locator('.clinic-price-card__amount').count())throw new Error('Unpublished price description in list');
     await row.click();
     if(await panel.locator('.clinic-price-card__amount').innerText()!==source.price_display_text)throw new Error('No-public detail explanation lost');
-    await panel.getByRole('button',{name:'← '+service.name,exact:true}).click();
+    await panel.getByRole('button',{name:service.name,exact:true}).click();
   }
   const search=panel.getByRole('searchbox',{name:'Поиск по прайсу'});
   if(service.price.rows.length>6){
@@ -111,7 +114,7 @@ STRUCTURE=r'''
   if(await rows.count()||!await panel.locator('.clinic-price-card__price-area').count())throw new Error('Position detail not opened');
   if(await panel.locator('.clinic-price-card__tabs').count())throw new Error('Selected position still has variant tabs');
   let expected=service.price.rows.find(row=>row.offer_id===chosen);
-  if(await panel.locator('.clinic-catalog__title').innerText()!==expected.variant_label)throw new Error('Selected position title lost');
+  if(await panel.locator('.clinic-price-card__title').innerText()!==expected.variant_label)throw new Error('Selected position title lost');
   if(await panel.locator('.clinic-price-card__selected-variant,.clinic-catalog__subtitle').count())throw new Error('Repeated label/general description');
   if((await panel.innerText()).includes('Об услуге'))throw new Error('Unapproved service description block');
   if(await panel.locator('.clinic-price-card__price-area .clinic-price-card__condition').count())throw new Error('Extra notes below price');
@@ -122,7 +125,7 @@ STRUCTURE=r'''
   }
   if(await panel.locator('.clinic-price-card__price-area .clinic-price-card__amount').innerText()!==expected.price_display_text)throw new Error('Selected position price changed');
   if(await page.getByRole('tab',{name:'Услуги и цены',exact:true}).getAttribute('aria-selected')!=='true')throw new Error('Unexpected tab switch');
-  await panel.getByRole('button',{name:'← '+service.name,exact:true}).click();
+  await panel.getByRole('button',{name:service.name,exact:true}).click();
   if(service.price.rows.length>6&&await search.inputValue()!=='Тестовая зона 6')throw new Error('Position search lost on return');
   if(await rows.first().getAttribute('data-price-offer-id')!==chosen)throw new Error('Return lost selected position list');
   if(service.price.rows.length>6)await search.fill('');
@@ -130,7 +133,7 @@ STRUCTURE=r'''
   chosen=await other.getAttribute('data-price-offer-id');expected=service.price.rows.find(row=>row.offer_id===chosen);
   await other.click();
   if(await panel.locator('.clinic-price-card__tabs').count())throw new Error('Second position restored tabs');
-  if(await panel.locator('.clinic-catalog__title').innerText()!==expected.variant_label)throw new Error('Other position not selected');
+  if(await panel.locator('.clinic-price-card__title').innerText()!==expected.variant_label)throw new Error('Other position not selected');
   if(await panel.locator('.clinic-price-card__price-area .clinic-price-card__amount').innerText()!==expected.price_display_text)throw new Error('Other position price changed');
   await panel.getByRole('button',{name:'Оставить заявку',exact:true}).click();
   const form=panel.locator('.clinic-booking');await form.waitFor();

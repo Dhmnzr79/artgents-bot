@@ -164,7 +164,8 @@ def test_three_tabs_private_shared_form_and_page_remount(http_env,monkeypatch,tm
     throw new Error('Exact selection or immutable retry lost');
   if(formRequests[0].wish!=='Позвонить после 18:00'||!formRequests[0].consent.accepted)throw new Error('Private fields lost');
   if(await booking.locator('input').count()||await booking.getByRole('button',{name:'Новая заявка'}).count())throw new Error('Success restarts form');
-  await page.getByRole('tab',{name:'Помощник',exact:true}).click();
+  const assistantTab=fixtures.config.design==='aura'?'Чат с ИИ':'ИИ-помощник';
+  await page.getByRole('tab',{name:assistantTab,exact:true}).click();
   if(await page.locator('[data-clinic-feed]').textContent()!==chatBefore||await page.locator('.clinic-msg--user').count()!==userCount)
     throw new Error('Tabs/form changed dialogue');
   if(await page.evaluate(()=>window.askRequests.length)!==1)throw new Error('Browse/form called model');
@@ -176,7 +177,8 @@ def test_three_tabs_private_shared_form_and_page_remount(http_env,monkeypatch,tm
   if(await page.locator('[data-clinic-feed]').textContent()!==chatBefore)throw new Error('Remount lost conversation');
   if(await page.evaluate(()=>window.askRequests.length)!==0)throw new Error('Restore called model');
   const chatRows=page.locator('[data-clinic-feed] .clinic-price-card__overview-row');await chatRows.nth(index).click();
-  await page.waitForFunction(()=>!document.querySelector('[data-clinic-feed] .clinic-price-card__overview-row'));
+  await page.locator('[data-clinic-feed] .clinic-price-card__summary').waitFor();
+  if(await page.locator('[data-clinic-feed] .clinic-price-card__overview-row:visible').count())throw Error('Restored options still visible after selection');
   if(await page.locator('[data-clinic-feed] .clinic-price-card').count()!==1)throw new Error('Restored card choice appended card');
   if(await page.locator('.clinic-msg--user').count()!==userCount)throw new Error('Price choice appended user echo');
   await page.locator('[data-clinic-feed] .clinic-turn__btn--cta-primary').last().click();
@@ -190,11 +192,11 @@ def test_three_tabs_private_shared_form_and_page_remount(http_env,monkeypatch,tm
   if(await page.evaluate(()=>window.askRequests.length)!==1)throw new Error('Chat CTA called model');
   for(const width of [320,390,1280]){
     await page.setViewportSize({width,height:900});
-    for(const tab of ['Помощник','Услуги и цены','Запись']){
+    for(const tab of [assistantTab,'Услуги и цены','Запись']){
       await page.getByRole('tab',{name:tab,exact:true}).click();await page.waitForTimeout(150);
       if(await page.locator('[data-clinic-panel]').evaluate(panel=>panel.scrollWidth>panel.clientWidth+1))throw new Error('Panel overflow '+tab+width);
       if(process.env.THREE_TABS_SCREENSHOT_DIR){fs.mkdirSync(process.env.THREE_TABS_SCREENSHOT_DIR,{recursive:true});
-        await page.locator('[data-clinic-panel]').screenshot({path:path.join(process.env.THREE_TABS_SCREENSHOT_DIR,`${fixtures.config.clientId}-${width}-${['Помощник','Услуги и цены','Запись'].indexOf(tab)}.png`)});}
+        await page.locator('[data-clinic-panel]').screenshot({path:path.join(process.env.THREE_TABS_SCREENSHOT_DIR,`${fixtures.config.clientId}-${width}-${[assistantTab,'Услуги и цены','Запись'].indexOf(tab)}.png`)});}
     }
   }
   if(failures.length)throw new Error(failures.join('\n'));

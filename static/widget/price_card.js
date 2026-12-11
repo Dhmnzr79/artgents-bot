@@ -71,7 +71,9 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
   for (const part of message.bodyParts) {
     if (part.kind==='text' && part.price_owned && part.price_section && financialCard) {
       flushText();
-      if (part.price_section==='promotion' && promotionCount++===0) {
+      if (financialCard.classList.contains('clinic-price-card--compact')) {
+        appendCompactPart(financialCard, part, svg);
+      } else if (part.price_section==='promotion' && promotionCount++===0) {
         const promo=document.createElement('section');promo.className='clinic-price-card__promotion';
         promo.appendChild(svg('gift'));
         const content=document.createElement('div');addText(content,part.text);promo.appendChild(content);financialCard.appendChild(promo);
@@ -147,6 +149,11 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
     bubble.appendChild(card);
     if(!options&&rows.length===1){
       const row=rows[0];
+      if (compactPrice) {
+        card.classList.add('clinic-price-card--compact');
+        renderCompactBody(card,row);
+        continue;
+      }
       if(row.includes?.length)addItems(detail('includes','Что входит в стоимость','layers'),row.includes);
       if(row.excludes?.length)addItems(detail('excludes','Оплачивается отдельно','wallet'),row.excludes);
       const terms=[...new Set(row.condition_texts||[])].filter(term=>term!==row.scope_text&&!(row.excludes||[]).includes(term));
@@ -167,7 +174,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
   }
   // Commercial parts may arrive after the promotion; keep the open promo last.
   for(const card of bubble.querySelectorAll('.clinic-price-card')){
-    for(const key of ['includes','excludes','conditions','payment']){const section=card.querySelector(`[data-price-section="${key}"]`);if(section)card.appendChild(section);}
+    if (!card.classList.contains('clinic-price-card--compact')) for(const key of ['includes','excludes','conditions','payment']){const section=card.querySelector(`[data-price-section="${key}"]`);if(section)card.appendChild(section);}
     const promo=card.querySelector('.clinic-price-card__promotion');if(promo)card.appendChild(promo);
     if(card.classList.contains('clinic-price-card--detail')){
       const summary=document.createElement('div');summary.className='clinic-price-card__summary';
@@ -177,8 +184,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
         else if(!child.classList.contains('clinic-price-card__promotion'))summary.append(child);
       }
       card.prepend(summary);
-      if(compactPrice) renderCompactDetails(card,summary,disclosures,svg('chevron'));
-      else if(disclosures.children.length)summary.after(disclosures);
+      if(disclosures.children.length)summary.after(disclosures);
     }
     const variants=variantLists.get(card);
     if(variants){
@@ -247,66 +253,107 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
   flushText();
 }
 
-function renderCompactDetails(card, summary, disclosures, arrow) {
-  card.classList.add('clinic-price-card--compact');
-  const conditions = document.createElement('details');
-  conditions.className = 'clinic-price-card__terms';
-  const heading = document.createElement('summary');
-  heading.append(document.createTextNode('Условия предложения'), arrow);
-  conditions.append(heading);
-  const normalize = text => text.trim().toLocaleLowerCase('ru-RU').replace(/[.!?]+$/, '');
-  const visibleFacts = new Set([
-    ...summary.querySelectorAll('.clinic-price-card__caption'),
-    ...disclosures.querySelectorAll('[data-price-section="includes"] li, [data-price-section="excludes"] li'),
-  ].map(item=>normalize(item.textContent)));
-  for (const section of disclosures.children) {
-    const key = section.dataset.priceSection;
-    if (key === 'conditions') {
-      for (const item of section.querySelectorAll('li')) {
-        if (visibleFacts.has(normalize(item.textContent))) item.remove();
-      }
-      if (!section.querySelector('li')) continue;
-    }
-    const block = document.createElement('section');
-    block.dataset.priceSection = key;
-    if (key !== 'conditions') {
-      const label = document.createElement('h4');
-      label.textContent = key === 'includes' ? 'Входит' : section.querySelector('summary span').textContent;
-      block.append(label);
-    }
-    if (key === 'includes') {
-      const paragraph = document.createElement('p');
-      paragraph.textContent = [...section.querySelectorAll('li')].map(item => item.textContent).join('; ');
-      block.append(paragraph);
+function paragraph(parent, text) {
+  const node=document.createElement('p');
+  node.textContent=text;
+  parent.append(node);
+  return node;
+}
+
+function sentence(text) {
+  const trimmed=text.trim();
+  return /[.!?…]$/u.test(trimmed) ? trimmed : trimmed+'.';
+}
+
+function renderCompactBody(card, row) {
+  const shown=new Set([row.scope_text,...(row.includes||[]),...(row.excludes||[])]);
+  for (const [key,items] of [['includes',row.includes],['excludes',row.excludes]]) {
+    if (!items?.length) continue;
+    const complete=items.every(item=>/[.!?…]$/u.test(item.trim()));
+    const text=complete ? items.join(' ') : items.map(item=>item.replace(/^([А-ЯЁ])(?=[а-яё])/u,
+      letter=>letter.toLowerCase())).join(', ');
+    const node=paragraph(card,'');
+    node.dataset.priceSection=key;
+    if (complete) {
+      // Preserve complete authored sentences, including exclusions with their own verb.
+      const pieces=text.split(/(не вход(?:ит|ят) в (?:эту сумму|стоимость)|оплачива(?:ется|ются) отдельно)/iu);
+      pieces.forEach((piece,index)=>{
+        if (key==='excludes' && index%2) {
+          const emphasis=document.createElement('strong');emphasis.textContent=piece;node.append(emphasis);
+        } else node.append(piece);
+      });
     } else {
-      block.append(...[...section.children].filter(child => child.tagName !== 'SUMMARY'));
+      const prefix=document.createElement(key==='includes'?'span':'strong');
+      prefix.textContent=key==='includes' ? (items.length===1?'В цену входит':'В цену входят') :
+        (items.length===1?'Отдельно оплачивается':'Отдельно оплачиваются');
+      node.append(prefix,' '+sentence(text));
     }
-    if (key === 'conditions') {
-      const list = block.querySelector('ul');
-      if (list.childElementCount === 1) {
-        const paragraph = document.createElement('div');
-        paragraph.append(...list.firstElementChild.childNodes);
-        list.replaceWith(paragraph);
-      }
-    }
-    if (key === 'payment') {
-      const stages = block.querySelectorAll('.clinic-price-card__payment-stage');
-      if (stages.length) {
-        const list = document.createElement('ol');
-        list.className = 'clinic-price-card__payment-stages';
-        stages[0].before(list);
-        for (const stage of stages) {
-          const item = document.createElement('li');
-          item.append(...stage.childNodes);
-          list.append(item);
-          stage.remove();
-        }
-      }
-    }
-    if (key === 'includes' || key === 'excludes') summary.append(block);
-    else conditions.append(block);
   }
-  if (conditions.childElementCount > 1) summary.append(conditions);
+  for(const term of new Set(row.condition_texts||[])){
+    if (shown.has(term)) continue;
+    const note=paragraph(card,sentence(term));
+    note.dataset.priceSection='conditions';
+  }
+  if (!row.stages?.length) return;
+  const section=document.createElement('section');section.dataset.priceSection='payment';
+  const heading=document.createElement('h4');
+  heading.textContent=row.stages.length===2?'Оплата в два этапа':'Этапы оплаты';
+  section.append(heading);
+  for(const stage of row.stages){
+    // Frozen row format is “label — formatted amount. Optional timing”.
+    const separator=stage.indexOf('. ');
+    const title=separator<0?stage:stage.slice(0,separator);
+    const boundary=title.lastIndexOf(' — ');
+    const line=document.createElement('div');line.className='clinic-price-card__stage-row';
+    line.append(boundary<0?title:title.slice(0,boundary));
+    if(boundary>=0){
+      const amount=document.createElement('strong');amount.textContent=title.slice(boundary+3);line.append(amount);
+    }
+    section.append(line);
+    if(separator>=0)paragraph(section,stage.slice(separator+2));
+  }
+  card.append(section);
+}
+
+function appendCompactPart(card, part, svg) {
+  if(part.price_section==='promotion'){
+    let panel=card.querySelector('.clinic-price-card__promotion');
+    if(!panel){panel=document.createElement('section');panel.className='clinic-price-card__promotion';card.append(panel);}
+    const text=part.text.trim();
+    const line=paragraph(panel,'');
+    // Format only a complete short offer with an explicit benefit and terms.
+    const discount=/^Скидка (до )?(\d+(?:[.,]\d+)?%) (при .+|до \d.+)$/u.exec(text);
+    const consultation=/^Бесплатная (консультация(?: [^\n]+|[.!?])?)$/u.exec(text);
+    if (!discount && !consultation) {
+      line.textContent=text;
+      return;
+    }
+    const badge=document.createElement('strong');
+    badge.textContent=discount ? (discount[1]?'До −':'−')+discount[2] : '0 ₽';
+    const terms=discount ? discount[3] : consultation[1];
+    const caption=document.createElement('span');
+    caption.textContent=terms[0].toLocaleUpperCase('ru')+terms.slice(1);
+    line.className='clinic-price-card__promotion-row';
+    line.append(badge,' ',caption);
+    return;
+  }
+  if(part.price_section==='benefits'){
+    let terms=card.querySelector('.clinic-price-card__terms');
+    if(!terms){
+      terms=document.createElement('details');terms.className='clinic-price-card__terms';
+      const label=document.createElement('summary');label.append('Сопровождение и документы',svg('chevron'));
+      terms.append(label,document.createElement('ul'));card.append(terms);
+    }
+    const list=terms.querySelector('ul');
+    const item=document.createElement('li');setBotAnswerBody(item,part.text);list.append(item);
+    return;
+  }
+  const normalized=text=>text.trim().replace(/[.!?]+$/u,'').toLocaleLowerCase('ru');
+  if([...card.querySelectorAll('p')].some(node=>normalized(node.textContent)===normalized(part.text)))return;
+  const note=document.createElement('div');note.dataset.priceSection='conditions';
+  setBotAnswerBody(note,part.text);
+  const anchor=card.querySelector('[data-price-section="payment"]') || card.querySelector('.clinic-price-card__terms');
+  card.insertBefore(note,anchor);
 }
 
 export function mergePriceMessage(old, turn, selectedRef) {

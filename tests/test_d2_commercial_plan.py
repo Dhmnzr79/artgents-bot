@@ -132,19 +132,17 @@ def test_price_profile_freezes_short_promo_and_packages(tmp_path: Path) -> None:
     assert [block.fact_id for block in resolved.promo_blocks] == ["professional_whitening_discount"]
     assert resolved.promo_blocks[0].display_text == "Скидка 10% до 30.11.2026."
     assert resolved.automatic_amplifier_blocks == ()
-    assert resolved.d2_price_booster_block is not None
-    assert resolved.d2_price_booster_block.package_id == "demo_payment_booster"
+    assert resolved.d2_price_booster_block is None
     assert resolved.d2_also_list_block is not None
-    assert resolved.d2_also_list_block.package_id == "demo_also_diagnostics"
+    assert resolved.d2_also_list_block.package_id == "tax_documents"
     assert "Скидка 10% до 30.11.2026." in outcome.response.rendered_text
-    assert "Удобный способ оплаты можно обсудить на консультации." in outcome.response.rendered_text
-    assert "Перед лечением доступна диагностика по показаниям." in outcome.response.rendered_text
+    assert "Подготовим документы об оплате лечения для оформления налогового вычета." in outcome.response.rendered_text
     assert saved.state.accumulated_shown_ids.promo_fact_ids == ("professional_whitening_discount",)
     assert sum(name == "resolve_d2_commercial_plan" for _, name in calls) == 1
     assert sum(name == "select_target_marketing" for _, name in calls) == 0
 
 
-def test_empty_packages_keep_published_price(tmp_path: Path) -> None:
+def test_document_package_keeps_published_price(tmp_path: Path) -> None:
     outcome, saved, _, _ = _run(tmp_path, _raw_price("caries", "treatment"))
     resolved = outcome.response.resolved
     assert [(row.offer_id, row.min_amount) for row in resolved.d2_price_block.rows] == [
@@ -152,7 +150,7 @@ def test_empty_packages_keep_published_price(tmp_path: Path) -> None:
     ]
     assert resolved.promo_blocks == ()
     assert resolved.d2_price_booster_block is None
-    assert resolved.d2_also_list_block is None
+    assert resolved.d2_also_list_block.package_id == "tax_documents"
     assert resolved.d2_compatibility_blocks == ()
     assert saved.state.accumulated_shown_ids.promo_fact_ids == ()
     assert "от 6 500" in outcome.response.rendered_text.replace("\u00a0", " ").replace("\u202f", " ")

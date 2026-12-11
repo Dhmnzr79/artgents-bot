@@ -31,42 +31,54 @@
       document.querySelector('[data-clinic-launcher-open],[data-clinic-launcher]').click();
     },fixture);
     await page.evaluate(()=>document.fonts.ready);
-    if(fixture.config.clientId==='nikadent'){
-      nikadentOffersCompared=await page.evaluate(async ({catalog,variantReplies})=>{
+    if(fixture.config.design==='aura'){
+      const checked=await page.evaluate(async ({catalog,config,variantReplies=[]})=>{
         const {renderPriceBody}=await import('/static/widget/price_card.js');
-        const sections=['includes','excludes','conditions','payment'];
-        function summarize(bodyParts,catalogMode,compactPrice){
+        function compare(label,bodyParts,catalogMode){
           const root=document.createElement('div');
           renderPriceBody(root,{bodyParts,revision:1},{
-            clientId:'nikadent',catalog:catalogMode,compactPrice,showTitle:!catalogMode,
+            clientId:config.clientId,catalog:catalogMode,compactPrice:true,showTitle:!catalogMode,
             isDisabled:()=>false,onSelect:()=>{},getLatestRevision:()=>1,
           });
-          return [...root.querySelectorAll('.clinic-price-card')].map(card=>{
-            const body=card.querySelector('.clinic-price-card__summary')||card;
-            const text=(node,selector)=>[...node.querySelectorAll(selector)].map(el=>el.textContent.trim());
-            const blocks={};
-            for(const key of sections){
-              const section=card.querySelector(`[data-price-section="${key}"]`);
-              if(!section)continue;
-              if(key==='includes'){
-                blocks[key]=compactPrice?section.querySelector('p')?.textContent:text(section,'li').join('; ');
-              }else{
-                const content=[...section.children].filter(el=>!['H4','SUMMARY'].includes(el.tagName));
-                if(key==='conditions')blocks[key]=content.flatMap(el=>el.tagName==='UL'?text(el,'li'):[el.textContent.trim()]);
-                else blocks[key]=content.flatMap(el=>el.tagName==='OL'?text(el,'li'):
-                  [el.tagName==='UL'?text(el,'li'):el.textContent.trim()]);
+          const text=root.textContent.toLocaleLowerCase('ru');
+          if(catalogMode){
+            const row=bodyParts[0].price.rows[0];
+            const promos=bodyParts.filter(p=>p.price_section==='promotion');
+            if(root.querySelectorAll('.clinic-price-card__promotion>p').length!==promos.length ||
+               root.querySelector('.clinic-price-card__promotion svg'))throw Error(label+' promotion layout');
+            if(row.service_id==='prosthetics_consultation' && (promos.length || !text.includes('предварительная запись')))
+              throw Error(label+' consultation repeats its own promotion or lacks booking condition');
+            const stages=root.querySelectorAll('.clinic-price-card__stage-row');
+            if(stages.length!==row.stages.length)throw Error(label+' payment stage count');
+            row.stages.forEach((stage,index)=>{
+              const line=stages[index];
+              const amount=line.querySelector('strong')?.textContent;
+              const timing=stage.split('. ').slice(1).join('. ');
+              const note=line.nextElementSibling;
+              const shownTiming=note?.tagName==='P' ? note.textContent : '';
+              if(!amount||!stage.includes(' — '+amount)||shownTiming!==timing)
+                throw Error(label+' missing stage amount or timing');
+            });
+          }
+          for(const part of bodyParts){
+            if(part.kind==='price_card'){
+              for(const row of part.price.rows){
+                const values=[row.price_display_text,row.scope_text];
+                if(part.price.presentation!=='options') values.push(...row.includes,...row.excludes,...row.condition_texts);
+                for(const value of values.filter(Boolean))if(!text.includes(value.toLocaleLowerCase('ru')))
+                  throw Error(label+' missing '+value);
               }
+            }else if(part.price_section==='promotion' && root.querySelector('.clinic-price-card--compact')){
+              const short=part.text.replace(/^Бесплатная консультация /u,'0 ₽ Консультация ')
+                .replace(/^Скидка (до )?([\d.,]+%) (.)/u,(_,limit,value,first)=>
+                  (limit?'До −':'−')+value+' '+first.toUpperCase());
+              if(!text.includes(short.toLocaleLowerCase('ru')) && !text.includes(part.text.toLocaleLowerCase('ru')))
+                throw Error(label+' missing promotion terms');
+              if(catalogMode && short!==part.text && ![...root.querySelectorAll('.clinic-price-card__promotion-row')].some(el=>el.textContent===short))
+                throw Error(label+' missing published benefit badge');
+            }else if(part.price_owned && part.price_section && !part.text.includes('**') && !text.includes(part.text.toLocaleLowerCase('ru'))){
+              throw Error(label+' missing '+part.text);
             }
-            return {title:text(body,'.clinic-price-card__title,.clinic-price-card__overview-name'),
-              price:text(body,'.clinic-price-card__amount'),scope:text(body,'.clinic-price-card__caption'),
-              promotion:text(card,'.clinic-price-card__promotion'),blocks};
-          });
-        }
-        function compare(label,parts,catalogMode){
-          const previous=summarize(parts,catalogMode,false);
-          const compact=summarize(parts,catalogMode,true);
-          if(!previous.length||JSON.stringify(previous)!==JSON.stringify(compact)){
-            throw Error('Nikadent changed authored content: '+JSON.stringify({label,previous,compact}));
           }
         }
         let count=0;
@@ -79,6 +91,7 @@
         variantReplies.forEach((reply,index)=>compare('chat:'+index,reply.ui.body_parts,false));
         return count;
       },fixture);
+      if(fixture.config.clientId==='nikadent')nikadentOffersCompared=checked;
     }
     const shell=page.locator('[data-clinic-root]');
     if(await page.locator('[data-clinic-send] path').first().getAttribute('d')!=='m21 3-7.1 18-3.8-7.1L3 10.1 21 3Z')throw Error('Composer send is not a paper plane');
@@ -96,7 +109,7 @@
         const style=getComputedStyle(button);
         return [style.borderTopWidth,style.padding,style.color,getComputedStyle(button.querySelector('.clinic-msg__link-icon')).display];
       }));
-      if(links.some(link=>link.join(';')!=='1px;12px 14px;rgb(20, 20, 20);none'))throw Error('Aura link appearance '+JSON.stringify(links));
+      if(links.some(link=>link.join(';')!=='1px;12px 14px;rgb(33, 35, 51);none'))throw Error('Aura link appearance '+JSON.stringify(links));
       if(!await page.locator('.clinic-shell__welcome-promo .clinic-msg__link-icon').isVisible())throw Error('Missing promotion icon');
       const toggle=page.getByRole('button',{name:'Тёмная тема'});
       if(await toggle.getAttribute('aria-pressed')!=='false')throw Error('Expected light appearance on mount');
@@ -115,14 +128,14 @@
       await toggle.click();
     }else if(!header.includes('Помощник клиники')||!header.includes(fixture.config.botName+' сейчас онлайн'))throw Error('Header content');
     const typography=await page.locator('.clinic-shell__welcome-text').evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.lineHeight,s.fontWeight,s.fontFamily];});
-    if(typography[0] !== (aura?'15px':'15.5px')||typography[1] !== (aura?'22.5px':'23.25px')||typography[2]!=='400'||!typography[3].includes(aura?'Geist':'Inter'))throw Error('Dialogue typography '+typography);
+    if(typography[0] !== (aura?'15px':'15.5px')||typography[1] !== (aura?'22.5px':'23.25px')||typography[2]!=='400'||!typography[3].includes(aura?'Onest':'Inter'))throw Error('Dialogue typography '+typography);
     const layout=async state=>{
       if(aura){
         const toggle=page.getByRole('button',{name:'Тёмная тема'});
         for(const dark of [false,true]){
           if((await toggle.getAttribute('aria-pressed')==='true')!==dark)await toggle.click();
           await page.locator('[data-clinic-panel]').evaluate((panel,dark)=>{
-            const primary=dark?'rgb(240, 242, 246)':'rgb(20, 20, 20)';
+            const primary=dark?'rgb(240, 242, 246)':'rgb(33, 35, 51)';
             const muted=dark?'rgb(186, 194, 206)':'rgb(104, 115, 133)';
             function check(selector,expected,pseudo=null){
               for(const el of panel.querySelectorAll(selector)){
@@ -132,7 +145,7 @@
               }
             }
             check('[aria-selected="true"][role="tab"],.clinic-shell__welcome-text,.clinic-msg__link-text,.clinic-msg--bot,.clinic-msg--user,.clinic-list-row,.clinic-price-card__title,.clinic-price-card__amount:not(.clinic-price-card__amount--description),.clinic-booking__intro,.clinic-booking__field input',primary);
-            check('[aria-selected="false"][role="tab"],.clinic-shell__role,.clinic-catalog__back,.clinic-list-row small,.clinic-price-card__caption,.clinic-price-card__summary>section,.clinic-price-card__promotion .clinic-price-card__detail-body,.clinic-booking__field,.clinic-booking__consent',muted);
+            check('[aria-selected="false"][role="tab"],.clinic-shell__role,.clinic-catalog__back,.clinic-list-row small,.clinic-price-card__caption,.clinic-price-card__promotion .clinic-price-card__detail-body,.clinic-booking__field,.clinic-booking__consent',muted);
             check('input[placeholder],textarea[placeholder]',muted,'::placeholder');
           },dark);
         }
@@ -199,19 +212,13 @@
     await catalog.locator('.clinic-price-card__summary').waitFor();
     if(aura){
       const details=await catalog.evaluate(panel=>{
-        const color=selector=>{
-          const element=panel.querySelector(selector);
-          return element && getComputedStyle(element).borderTopColor;
-        };
         const summary=panel.querySelector('.clinic-price-card__summary');
         const price=summary.querySelector('.clinic-price-card__amount--single');
         const scope=summary.querySelector('.clinic-price-card__caption');
         const terms=summary.querySelector('details');
         return {
-          dividerColor:color('.clinic-catalog__back-icon'),
           border:getComputedStyle(summary).borderTopWidth,
           summaryBackground:getComputedStyle(summary).backgroundColor,
-          dividers:[...summary.querySelectorAll(':scope>section')].map(section=>getComputedStyle(section).borderTopColor),
           compact:summary.closest('.clinic-price-card').classList.contains('clinic-price-card--compact'),
           price:price && getComputedStyle(price).fontSize,
           priceBackground:price && getComputedStyle(price).backgroundColor,
@@ -222,10 +229,9 @@
         };
       });
       const frameless=details.border==='0px'&&details.summaryBackground==='rgba(0, 0, 0, 0)'&&
-        details.priceBackground==='rgba(0, 0, 0, 0)'&&details.scopeDisplay==='inline'&&
-        details.dividers.every(color=>color===details.dividerColor);
-      if(!frameless||!details.compact||details.price!==typography[0]||details.scope!==typography[0]||
-          details.disclosureCount>1||(details.termsLabel&&details.termsLabel!=='Условия предложения')){
+        details.priceBackground!=='rgba(0, 0, 0, 0)'&&details.scopeDisplay==='block';
+      if(!frameless||!details.compact||details.price!=='24px'||details.scope!==typography[0]||
+          details.disclosureCount>1||(details.termsLabel&&details.termsLabel!=='Сопровождение и документы')){
         throw Error('Inconsistent Aura card styling '+JSON.stringify(details));
       }
     }

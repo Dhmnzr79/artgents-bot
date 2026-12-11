@@ -214,7 +214,15 @@ def test_existing_service_wide_nikadent_promo_not_limited_by_offer_fact_refs():
             plan = resolve_d2_commercial_plan(authority=authority,
                 bundle=snapshot.bundle, as_of=date(2026,10,16), service_id=offer.service_id,
                 offer_id=offer.offer_id, include_packages=True)
-            assert fact.id in {p.fact_id for p in plan.promo_blocks}
+            displayed = {p.fact_id for p in plan.promo_blocks}
+            if offer.offer_id == 'prosthetics_consultation.default':
+                assert fact.id not in displayed
+                direct = resolve_d2_commercial_plan(authority=authority,
+                    bundle=snapshot.bundle, as_of=date(2026,10,16), service_id=offer.service_id,
+                    offer_id=offer.offer_id, include_packages=False, promo_form="full")
+                assert fact.id in {p.fact_id for p in direct.promo_blocks}
+            else:
+                assert fact.id in displayed
             checked += 1
     assert checked >= 5
 

@@ -13,7 +13,6 @@ const STORAGE_LAUNCHER_TEASER = "clinic_widget_launcher_teaser_shown";
 const DEFAULT_AVATAR_URL = "/static/avatar.png";
 const LAUNCHER_TEASER_DELAY_MS = 30000;
 const WELCOME_LEAVE_MS = 240;
-const TEXTAREA_MAX_HEIGHT = 112;
 const MOBILE_MAX_WIDTH_PX = 520;
 const SCROLL_NEAR_BOTTOM_PX = 80;
 const TURN_SCROLL_TOP_GAP_PX = 12;
@@ -239,10 +238,7 @@ function isMobileViewport() {
 
 function autoResizeTextarea(textarea) {
   textarea.style.height = "auto";
-  const next = Math.min(textarea.scrollHeight, TEXTAREA_MAX_HEIGHT);
-  textarea.style.height = `${next}px`;
-  textarea.style.overflowY =
-    textarea.scrollHeight > TEXTAREA_MAX_HEIGHT ? "auto" : "hidden";
+  textarea.style.height = `${textarea.scrollHeight}px`;
 }
 
 /** @param {string} [botName] */
@@ -1226,16 +1222,19 @@ export function mountWidget(root, config, { pagePath } = {}) {
   }
 
   let hostScrollLock = null;
-  /** @type {(() => void) | null} */
-  let mobileViewportHandler = null;
 
-  function updateMobileViewportHeight() {
+  function updateVisibleViewport() {
     const scroller = getChatScroller(feed);
     const scrollTop = scroller?.scrollTop ?? 0;
     const wasNearBottom = scroller &&
       scroller.scrollHeight - scrollTop - scroller.clientHeight < SCROLL_NEAR_BOTTOM_PX;
-    const h = window.visualViewport?.height ?? window.innerHeight;
-    shell.style.setProperty("--clinic-vvh", `${Math.round(h)}px`);
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = Math.max(0, window.innerHeight - top - height);
+    shell.style.setProperty("--clinic-vvh", `${height}px`);
+    shell.style.setProperty("--clinic-vv-top", `${top}px`);
+    shell.style.setProperty("--clinic-vv-bottom", `${bottom}px`);
     // Resize the reading area without losing the reader's place. Keep the end
     // visible only when it was already visible before the keyboard moved.
     if (scroller) {
@@ -1296,28 +1295,26 @@ export function mountWidget(root, config, { pagePath } = {}) {
     window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
   }
 
-  function bindMobileViewportListeners() {
-    if (mobileViewportHandler) return;
-    shell.classList.add("is-mobile-fullscreen");
-    updateMobileViewportHeight();
-    mobileViewportHandler = () => updateMobileViewportHeight();
-    window.visualViewport?.addEventListener("resize", mobileViewportHandler);
-    window.visualViewport?.addEventListener("scroll", mobileViewportHandler);
-    window.addEventListener("resize", mobileViewportHandler);
+  function bindViewportListeners() {
+    updateVisibleViewport();
+    window.visualViewport?.addEventListener("resize", updateVisibleViewport);
+    window.visualViewport?.addEventListener("scroll", updateVisibleViewport);
+    window.addEventListener("resize", updateVisibleViewport);
   }
 
-  function unbindMobileViewportListeners() {
-    if (!mobileViewportHandler) return;
-    window.visualViewport?.removeEventListener("resize", mobileViewportHandler);
-    window.visualViewport?.removeEventListener("scroll", mobileViewportHandler);
-    window.removeEventListener("resize", mobileViewportHandler);
-    mobileViewportHandler = null;
-    shell.classList.remove("is-mobile-fullscreen");
+  function unbindViewportListeners() {
+    window.visualViewport?.removeEventListener("resize", updateVisibleViewport);
+    window.visualViewport?.removeEventListener("scroll", updateVisibleViewport);
+    window.removeEventListener("resize", updateVisibleViewport);
     shell.style.removeProperty("--clinic-vvh");
+    shell.style.removeProperty("--clinic-vv-top");
+    shell.style.removeProperty("--clinic-vv-bottom");
   }
 
   function syncMobileShellClass() {
-    shell.classList.toggle("is-mobile", isMobileViewport());
+    const mobile = isMobileViewport();
+    shell.classList.toggle("is-mobile", mobile);
+    shell.classList.toggle("is-mobile-fullscreen", mobile && state.isOpen);
   }
 
   function setOpen(open) {
@@ -1336,13 +1333,13 @@ export function mountWidget(root, config, { pagePath } = {}) {
       unreadDot?.classList.remove("is-visible");
       if (isMobileViewport()) {
         lockHostPageScroll();
-        bindMobileViewportListeners();
       } else {
         input.focus();
       }
+      bindViewportListeners();
     } else {
       unlockHostPageScroll();
-      unbindMobileViewportListeners();
+      unbindViewportListeners();
       if (wasOpen) launcherControl?.focus({ preventScroll: true });
     }
   }
@@ -2323,11 +2320,10 @@ export function mountWidget(root, config, { pagePath } = {}) {
       if (!state.isOpen) return;
       if (isMobileViewport()) {
         lockHostPageScroll();
-        bindMobileViewportListeners();
       } else {
         unlockHostPageScroll();
-        unbindMobileViewportListeners();
       }
+      updateVisibleViewport();
     });
   }
 

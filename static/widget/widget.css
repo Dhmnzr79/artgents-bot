@@ -40,7 +40,8 @@
   --clinic-font-list-price: 16px;
   --clinic-list-hover: #fafbfc;
   --clinic-panel-w: 440px;
-  --clinic-panel-h: min(720px, calc(100dvh - 40px));
+  --clinic-panel-gap: max(0px, calc(20px - var(--clinic-vv-bottom, 0px)));
+  --clinic-panel-h: min(720px, calc(var(--clinic-vvh, 100dvh) - 2 * var(--clinic-panel-gap)));
   --clinic-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--clinic-font);
   /* Widget sizes stay independent of the host page’s root font size. */
@@ -60,7 +61,7 @@
   position: fixed;
   z-index: 9999;
   right: 20px;
-  bottom: 20px;
+  bottom: max(20px, var(--clinic-vv-bottom, 0px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -224,7 +225,7 @@
 .clinic-shell__launcher-card .clinic-shell__launcher:hover { background: #fafbff; box-shadow: none; }
 .clinic-shell__launcher-card .clinic-shell__launcher:focus-visible { outline: 2px solid var(--clinic-brand); outline-offset: -4px; box-shadow: none; }
 .clinic-shell__launcher-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; white-space: nowrap; }
-.clinic-shell__launcher-card .clinic-shell__name { font-size: 14px; font-weight: 550; line-height: 1.2; }
+.clinic-shell__launcher-card .clinic-shell__name { font-size: 14px; font-weight: var(--clinic-emphasis,550); line-height: 1.2; }
 .clinic-shell__launcher-card .clinic-shell__launcher-subtitle { font-size: 12px; color: var(--clinic-text-soft); line-height: 1.3; }
 .clinic-shell__launcher-arrow { width: 20px; height: 20px; flex-shrink: 0; margin-left: auto; color: var(--clinic-brand); opacity: 0; transition: opacity .15s; }
 .clinic-shell__launcher-arrow svg { display: block; width: 100%; height: 100%; }
@@ -309,7 +310,7 @@
 }
 
 .clinic-shell__name {
-  font-weight: 500;
+  font-weight: var(--clinic-emphasis,500);
   font-size: 16px;
   white-space: nowrap;
   overflow: hidden;
@@ -342,7 +343,7 @@
   transform: translateY(5px);
   transition: opacity .12s, transform .2s, visibility .12s;
 }
-.clinic-shell__launcher-heading { display: block; font-size: 18px; font-weight: 500; line-height: 1.2; margin: 0 0 7px; }
+.clinic-shell__launcher-heading { display: block; font-size: 18px; font-weight: var(--clinic-emphasis,500); line-height: 1.2; margin: 0 0 7px; }
 .clinic-shell__launcher-teaser-text { font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--clinic-text-soft); margin: 0; }
 .clinic-shell.is-launcher-teaser:not(.is-open) .clinic-shell__launcher-teaser {
   opacity: 1;
@@ -477,7 +478,7 @@
 }
 
 .clinic-msg__body--rich strong {
-  font-weight: 500;
+  font-weight: var(--clinic-emphasis,500);
 }
 
 .clinic-msg--has-video {
@@ -518,7 +519,7 @@
   padding: 8px 12px 10px;
   font-size: 13px;
   line-height: 1.35;
-  font-weight: 500;
+  font-weight: var(--clinic-emphasis,500);
   color: var(--clinic-text-soft);
   background: rgba(255, 255, 255, 0.92);
 }
@@ -709,7 +710,7 @@
   .clinic-shell__launcher-teaser { max-width: calc(100vw - 24px); padding-top: 18px; }
 
   .clinic-shell.is-open.is-mobile-fullscreen {
-    inset: 0;
+    inset: var(--clinic-vv-top, 0px) 0 auto;
     width: 100%;
     max-width: none;
     height: var(--clinic-vvh, 100dvh);
@@ -791,7 +792,7 @@
   padding: 10px 40px;
   font-family: var(--clinic-font, system-ui, sans-serif);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--clinic-emphasis,500);
   line-height: 1.2;
   color: #fff;
   background: var(--clinic-brand);
@@ -848,13 +849,13 @@
   box-shadow: var(--clinic-shadow), 0 0 24px color-mix(in srgb, var(--clinic-promo-accent) 14%, transparent), 0 0 0 1px #00000005;
 }
 .clinic-shell.is-open .clinic-shell__panel { display:flex; }
-.clinic-shell__top { flex:none;padding:13px 16px 12px;border-radius:23px 23px 17px 17px;color:#fff;background:radial-gradient(ellipse at 100% -20%,color-mix(in srgb,var(--clinic-brand) 75%,#c5dcff),transparent 80%),linear-gradient(135deg,#17223b,color-mix(in srgb,var(--clinic-brand) 45%,#18223a)); }
+.clinic-shell__top { flex:0 1 auto;min-height:0;overflow-y:auto;padding:13px 16px 12px;border-radius:23px 23px 17px 17px;color:#fff;background:radial-gradient(ellipse at 100% -20%,color-mix(in srgb,var(--clinic-brand) 75%,#c5dcff),transparent 80%),linear-gradient(135deg,#17223b,color-mix(in srgb,var(--clinic-brand) 45%,#18223a)); }
 .clinic-shell__header { display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:0; }
 .clinic-shell__header-main { display:flex;align-items:center;gap:9px;min-width:0;flex:1; }
 .clinic-shell__header-avatar { flex:none; }
 .clinic-shell__header-avatar .clinic-shell__avatar-fallback,.clinic-shell__header-avatar img { display:block;width:34px;height:34px;border-radius:11px;object-fit:cover;overflow:hidden; }
 .clinic-shell__header-text { display:flex;flex-direction:column;gap:3px;min-width:0; }
-.clinic-shell__header-name { display:flex;align-items:center;gap:5px;font-size:var(--clinic-font-subheading);line-height:1.3;font-weight:500;letter-spacing:-.2px; }
+.clinic-shell__header-name { display:flex;align-items:center;gap:5px;font-size:var(--clinic-font-subheading);line-height:1.3;font-weight:var(--clinic-emphasis,500);letter-spacing:-.2px; }
 .clinic-shell__ai-badge { padding:2px 4px;border-radius:4px;background:#ffffff20;font-size:9px;line-height:1;letter-spacing:0; }
 .clinic-shell__header-status { display:flex;align-items:center;gap:4px;font-size:var(--clinic-font-meta);line-height:1.4;color:#ffffffb8; }
 .clinic-shell__status-dot { flex:none;width:5px;height:5px;border-radius:50%;background:#26d17c; }
@@ -878,7 +879,7 @@
 .clinic-shell[data-design="aura"] .clinic-msg--user { background:#f1f3f6; }
 .clinic-msg__links { display:flex;flex-direction:column;gap:0;margin-top:14px;overflow:hidden;border:1px solid var(--clinic-line);border-radius:17px;background:#fff;white-space:normal; }
 .clinic-shell__welcome-actions>.clinic-msg__links { margin-top:0; }
-.clinic-msg__link { position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:61px;padding:12px 14px;border:0;background:#fff;color:var(--clinic-text);font:500 var(--clinic-font-action)/1.4 var(--clinic-font);text-align:left;text-decoration:none;cursor:pointer; }
+.clinic-msg__link { position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:61px;padding:12px 14px;border:0;background:#fff;color:var(--clinic-text);font:var(--clinic-emphasis,500) var(--clinic-font-action)/1.4 var(--clinic-font);text-align:left;text-decoration:none;cursor:pointer; }
 .clinic-msg__link+.clinic-msg__link::before { content:"";position:absolute;top:0;left:58px;right:14px;height:1px;background:var(--clinic-line); }
 .clinic-msg__link-icon { flex:none;box-sizing:border-box;width:32px;height:32px;padding:7px;border-radius:10px;background:color-mix(in srgb,var(--clinic-brand) 7%,white);color:var(--clinic-brand); }
 .clinic-msg__link-text { flex:1;min-width:0;font:inherit; }
@@ -891,12 +892,12 @@
 .clinic-shell__welcome-promo { display:flex;align-items:center;gap:11px;width:100%;margin:14px 0 0;padding:14px;border:0;border-radius:17px;background:color-mix(in srgb,var(--clinic-brand) 9%,white);color:var(--clinic-text);text-align:left;font:400 var(--clinic-font-small)/1.4 var(--clinic-font);cursor:pointer; }
 .clinic-shell__promo-icon { flex:none;align-self:flex-start;width:32px;height:20px;padding:0 7px;color:var(--clinic-brand); }
 .clinic-shell__welcome-promo>span { flex:1;min-width:0; }
-.clinic-shell__welcome-promo strong { display:block;font-size:var(--clinic-font-action);line-height:1.4;font-weight:500; }
+.clinic-shell__welcome-promo strong { display:block;font-size:var(--clinic-font-action);line-height:1.4;font-weight:var(--clinic-emphasis,500); }
 .clinic-shell__welcome-promo small { display:block;margin-top:3px;font-size:12px;line-height:1.4;color:var(--clinic-text-soft); }
 .clinic-shell__composer { flex:none;margin:0;padding:10px 16px 7px;border:0;background:#fff; }
 .clinic-shell__composer-inner { display:flex;align-items:flex-end;gap:4px;min-height:48px;padding:3px 4px 3px 12px;border:1px solid transparent;border-radius:16px;background:#f0f2f5; }
 .clinic-shell__composer-inner:focus-within { outline:2px solid var(--clinic-focus-ink,var(--clinic-brand));outline-offset:1px; }
-.clinic-shell__textarea { display:block;flex:1;min-width:0;min-height:40px;max-height:112px;margin:0;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--clinic-text);font:400 var(--clinic-font-input)/1.5 var(--clinic-font);resize:none;outline:none;box-shadow:none; }
+.clinic-shell__textarea { display:block;flex:1;min-width:0;min-height:40px;max-height:min(112px,calc(var(--clinic-vvh, 100dvh) / 2));margin:0;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--clinic-text);font:400 var(--clinic-font-input)/1.5 var(--clinic-font);resize:none;outline:none;box-shadow:none; }
 .clinic-shell__textarea::placeholder { color:var(--clinic-placeholder,var(--clinic-text-soft));opacity:1; }
 .clinic-btn-send { display:grid;place-items:center;flex:none;width:40px;height:40px;padding:9px;margin:0;border:0;border-radius:12px;background:var(--clinic-brand);color:var(--clinic-on-brand);cursor:pointer; }
 .clinic-btn-send svg { width:20px;height:20px; }
@@ -904,7 +905,7 @@
 .clinic-btn-send:hover:not(:disabled) { background:var(--clinic-action-hover);color:var(--clinic-on-brand-hover); }
 /* Catalog and conversation share the same price components and SVG arrows. */
 .clinic-catalog__heading { margin:0 0 16px; }
-.clinic-catalog__title,.clinic-price-card__title { margin:0;color:var(--clinic-text);font-size:var(--clinic-font-heading);line-height:1.3;font-weight:500;overflow-wrap:anywhere; }
+.clinic-catalog__title,.clinic-price-card__title { margin:0;color:var(--clinic-text);font-size:var(--clinic-font-heading);line-height:1.3;font-weight:var(--clinic-emphasis,500);overflow-wrap:anywhere; }
 .clinic-catalog__subtitle { margin:5px 0 17px;color:var(--clinic-text-soft);font-size:var(--clinic-font-small);line-height:1.5; }
 .clinic-catalog__back { display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 16px;padding:0;border:0;background:transparent;color:var(--clinic-text-soft);font:400 var(--clinic-font-small)/1.4 var(--clinic-font);text-align:left;cursor:pointer; }
 .clinic-catalog__back-icon { flex:none;box-sizing:border-box;width:36px;height:36px;padding:9px;border:1px solid var(--clinic-line);border-radius:11px;background:var(--clinic-bg);color:var(--clinic-text-soft); }
@@ -937,7 +938,7 @@
 button.clinic-list-row:enabled { cursor:pointer; }
 .clinic-list-row + .clinic-list-row { border-top:1px solid var(--clinic-line); }
 .clinic-catalog__direction-copy { min-width:0; }
-.clinic-catalog__row strong, .clinic-price-card__overview-name { display:block;font-size:var(--clinic-font-subheading);line-height:1.4;font-weight:500;overflow-wrap:anywhere; }
+.clinic-catalog__row strong, .clinic-price-card__overview-name { display:block;font-size:var(--clinic-font-subheading);line-height:1.4;font-weight:var(--clinic-emphasis,500);overflow-wrap:anywhere; }
 .clinic-list-row :is(small,.clinic-price-card__caption) { display:block;margin:0;color:var(--clinic-text-soft);font-size:var(--clinic-font-small);line-height:1.5;overflow-wrap:anywhere; }
 .clinic-catalog__direction-copy small { margin-top:3px; }
 .clinic-list-row > svg { grid-column:-2;grid-row:1;align-self:start;justify-self:end;width:17px;height:17px;margin-top:2px; }
@@ -990,7 +991,7 @@ button.clinic-list-row:enabled { cursor:pointer; }
 .clinic-price-card__title { margin-bottom:10px;font-size:18px; }
 .clinic-price-card__summary { padding:18px 16px 16px;border:1px solid var(--clinic-line);border-radius:17px;background:#fff; }
 .clinic-price-card__price-area { padding:0; }
-.clinic-price-card__amount { color:var(--clinic-text);font-size:var(--clinic-font-list-price);line-height:1.4;font-weight:500;font-variant-numeric:tabular-nums; }
+.clinic-price-card__amount { color:var(--clinic-text);font-size:var(--clinic-font-list-price);line-height:1.4;font-weight:var(--clinic-emphasis,500);font-variant-numeric:tabular-nums; }
 .clinic-price-card__amount--single { font-size:var(--clinic-font-amount);line-height:1.2;letter-spacing:-.5px; }
 .clinic-price-card__amount--description { color:var(--clinic-text-soft);font-size:var(--clinic-font-small);line-height:1.5;font-weight:400; }
 .clinic-price-card__caption { margin:5px 0 0;color:var(--clinic-text-soft);font-size:var(--clinic-font-small);line-height:1.5; }
@@ -1002,7 +1003,7 @@ button.clinic-list-row:enabled { cursor:pointer; }
 .clinic-price-card__tab[aria-pressed="true"] { color:var(--clinic-text);background:#fff;box-shadow:0 1px 4px #00000007; }
 .clinic-price-card button:disabled { opacity:.6; }
 .clinic-price-card__volume-hint { margin:0 0 14px;padding:12px;border-radius:12px;background:var(--clinic-promo-surface);font-size:var(--clinic-font-small);line-height:1.5; }
-.clinic-price-card__group-title { margin:22px 2px 9px;font-size:var(--clinic-font-subheading);line-height:1.4;font-weight:500;color:var(--clinic-text); }
+.clinic-price-card__group-title { margin:22px 2px 9px;font-size:var(--clinic-font-subheading);line-height:1.4;font-weight:var(--clinic-emphasis,500);color:var(--clinic-text); }
 .clinic-price-card__variants-back { margin-bottom:10px; }
 .clinic-price-card__overview-row:not(.clinic-list-row) {
   display:grid;
@@ -1046,57 +1047,55 @@ button.clinic-list-row:enabled { cursor:pointer; }
 .clinic-price-card__list>li::before { content:"";position:absolute;top:.78em;left:1px;width:7px;height:1px;background:#a4adba; }
 .clinic-price-card__list>li+li { margin-top:8px; }
 .clinic-price-card__list li>p { margin:0; }
-.clinic-price-card__stage-title { display:block;margin-bottom:4px;font-size:var(--clinic-font-action);line-height:1.6;font-weight:500;color:var(--clinic-text); }
+.clinic-price-card__stage-title { display:block;margin-bottom:4px;font-size:var(--clinic-font-action);line-height:1.6;font-weight:var(--clinic-emphasis,500);color:var(--clinic-text); }
 .clinic-price-card__promotion { display:flex;align-items:flex-start;gap:10px;margin:12px 0 0;padding:14px 16px;border:0;border-radius:16px;background:var(--clinic-promo-surface);color:var(--clinic-brand); }
 .clinic-price-card__promotion>.clinic-price-card__icon { width:18px;height:18px;margin-top:1px; }
 .clinic-price-card__promotion .clinic-price-card__detail-body { padding:0;color:var(--clinic-promo-ink,var(--clinic-text-soft));font-size:var(--clinic-font-small);line-height:1.5; }
-.clinic-price-card__promotion strong { font-weight:500;color:inherit; }
-.clinic-price-card--compact { font-size:var(--aura-dialogue-size,15px); }
-.clinic-price-card--compact .clinic-price-card__title { margin:0 0 6px;font-size:inherit; }
-.clinic-price-card--compact .clinic-price-card__summary { padding:4px 0 0;border:0;border-radius:0;background:transparent; }
-.clinic-price-card--compact .clinic-price-card__amount--single {
-  display:inline;padding:0;background:transparent;font-size:inherit;line-height:1.5;letter-spacing:0;white-space:nowrap;
+.clinic-price-card__promotion strong { font-weight:var(--clinic-emphasis,500);color:inherit; }
+.clinic-price-card--compact {
+  font-size:15px;
+  line-height:1.5;
+  color:var(--clinic-text);
+  & .clinic-price-card__summary { padding:4px 0 0;border:0;border-radius:0;background:transparent; }
+  & .clinic-price-card__title { margin:0 0 10px;font-size:19px;line-height:1.25; }
+  & .clinic-price-card__amount--single {
+    display:inline-block;padding:3px 10px;border-radius:8px;background:var(--aura-icon-bg);font-size:24px;line-height:1.4;letter-spacing:-.025em;
+  }
+  & .clinic-price-card__amount--description { font-size:15px; }
+  & .clinic-price-card__price-area>.clinic-price-card__caption { display:block;margin:4px 0 0;font-size:15px; }
+  & .clinic-price-card__summary>[data-price-section] { margin:12px 0 0; }
+  & [data-price-section="payment"] { padding-top:6px;font-size:14px; }
+  & h4 { margin:0 0 6px;font-size:15px; }
+  & .clinic-price-card__stage-row {
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:7px 0;border-top:1px solid var(--clinic-line);
+  }
+  & .clinic-price-card__stage-row strong { flex:none;white-space:nowrap; }
+  & [data-price-section="payment"] p { margin:0 0 8px;color:var(--clinic-text-soft); }
+  & .clinic-price-card__terms { margin-top:16px;border-block:1px solid var(--clinic-line); }
+  & .clinic-price-card__terms>summary {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;
+    list-style:none;font-weight:600;cursor:pointer;
+  }
+  & .clinic-price-card__terms>summary::-webkit-details-marker { display:none; }
+  & .clinic-price-card__terms>summary svg { transform:rotate(90deg); }
+  & .clinic-price-card__terms[open]>summary svg { transform:rotate(-90deg); }
+  & .clinic-price-card__terms>ul { list-style:none;padding:0;margin:0 0 12px; }
+  & .clinic-price-card__terms>ul>li { position:relative;padding-inline-start:21px; }
+  & .clinic-price-card__terms>ul>li::before {
+    content:"";position:absolute;inset-inline-start:0;top:.75em;width:12px;border-top:1px solid var(--clinic-text-soft);
+  }
+  & .clinic-price-card__terms li+li { margin-top:6px; }
+  & .clinic-price-card__terms p { margin:0; }
 }
-.clinic-price-card--compact .clinic-price-card__price-area>.clinic-price-card__caption,
-.clinic-price-card--compact .clinic-price-card__summary>section,
-.clinic-price-card--compact .clinic-price-card__terms { font-size:inherit;color:var(--clinic-text-soft); }
-.clinic-price-card--compact .clinic-price-card__price-area>.clinic-price-card__caption { display:inline;margin:0 0 0 .25em; }
-.clinic-price-card--compact .clinic-price-card__summary section { margin-top:8px; }
-.clinic-price-card--compact .clinic-price-card__summary>section { margin-top:12px;padding-top:8px;border-top:1px solid var(--clinic-line); }
-.clinic-price-card--compact .clinic-price-card__summary>section+section { margin-top:8px; }
-.clinic-price-card--compact .clinic-price-card__summary h4 { margin:0 0 2px;color:var(--clinic-text);font-size:inherit;font-weight:500; }
-.clinic-price-card--compact :is(.clinic-price-card__amount--description,.clinic-price-card__detail-body,.clinic-price-card__stage-title),
-.clinic-price-card--compact .clinic-price-card__promotion .clinic-price-card__detail-body { font-size:inherit; }
-.clinic-price-card--compact .clinic-price-card__summary section>p { margin:0; }
-.clinic-price-card--compact .clinic-price-card__summary section>.clinic-price-card__list { margin:0;padding:0;list-style:none; }
-.clinic-price-card--compact .clinic-price-card__summary section>.clinic-price-card__list li+li { margin-top:2px; }
-.clinic-price-card--compact .clinic-price-card__summary>section>.clinic-price-card__list>li:only-child { padding-left:0; }
-.clinic-price-card--compact .clinic-price-card__summary>section>.clinic-price-card__list>li:only-child::before { display:none; }
-.clinic-price-card__terms { margin-top:10px;border-top:1px solid var(--clinic-line); }
-.clinic-price-card__terms>summary {
-  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;
-  list-style:none;color:var(--clinic-brand);font-weight:500;cursor:pointer;
-}
-.clinic-price-card__terms>summary::-webkit-details-marker { display:none; }
-.clinic-price-card__terms>summary svg { transform:rotate(90deg); }
-.clinic-price-card__terms[open]>summary svg { transform:rotate(-90deg); }
-.clinic-price-card--compact .clinic-price-card__terms>section { margin-top:0; }
-.clinic-price-card--compact .clinic-price-card__terms>section+section {
-  margin-top:10px;padding-top:9px;border-top:1px solid var(--clinic-line);
-}
-.clinic-price-card__payment-stages { margin:4px 0 0;padding-left:1.35em; }
-.clinic-price-card__payment-stages>li+li { margin-top:8px; }
-.clinic-price-card__payment-stages .clinic-price-card__stage-title { margin:0; }
-.clinic-price-card__payment-stages p { margin:2px 0 0; }
-.clinic-shell[data-mode="dark"] .clinic-price-card__terms>summary { color:var(--aura-icon); }
-.clinic-catalog__apply,.clinic-booking__submit,.clinic-turn__btn--cta-primary { position:relative;width:100%;min-height:48px;padding:12px 48px;border:0;border-radius:13px;background:var(--clinic-brand);color:var(--clinic-on-brand);font:500 var(--clinic-font-action)/1.4 var(--clinic-font);text-align:center;cursor:pointer; }
+.clinic-catalog__apply,.clinic-booking__submit,.clinic-turn__btn--cta-primary { position:relative;width:100%;min-height:48px;padding:12px 48px;border:0;border-radius:13px;background:var(--clinic-brand);color:var(--clinic-on-brand);font:var(--clinic-emphasis,500) var(--clinic-font-action)/1.4 var(--clinic-font);text-align:center;cursor:pointer; }
 .clinic-catalog__apply { margin-top:2px; }
 .clinic-catalog__ask { display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:6px 0 0;padding:8px 0;border:0;background:transparent;color:var(--clinic-brand);font:400 var(--clinic-font-action)/1.4 var(--clinic-font);text-align:center;cursor:pointer; }
 .clinic-catalog__ask svg { flex:none;width:17px;height:17px; }
 .clinic-cta-arrow { position:absolute;right:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:inherit;pointer-events:none; }
 .clinic-booking-mount { margin:16px 0 0; }
 .clinic-booking { margin:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--clinic-text);white-space:normal;overflow-wrap:anywhere; }
-.clinic-booking h3 { margin:0 0 8px;font-size:var(--clinic-font-subheading);line-height:1.4;font-weight:500; }
+.clinic-booking h3 { margin:0 0 8px;font-size:var(--clinic-font-subheading);line-height:1.4;font-weight:var(--clinic-emphasis,500); }
 .clinic-booking__intro { margin:0 0 18px;font:400 var(--clinic-font-main)/1.5 var(--clinic-font);color:var(--clinic-text); }
 .clinic-booking__subject { display:flex;align-items:center;gap:8px;margin:0 0 18px;padding:10px 12px;border-radius:12px;background:var(--clinic-promo-surface);font-size:var(--clinic-font-small);line-height:1.5; }
 .clinic-booking__subject>span { flex:1;min-width:0; }
@@ -1137,10 +1136,14 @@ button.clinic-list-row:enabled { cursor:pointer; }
 @keyframes clinic-turn-rim { to { --clinic-rim-angle:384deg; } }
 
 .clinic-shell[data-design="aura"] {
-  --clinic-font:"Geist",system-ui,sans-serif;
+  --clinic-font: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --clinic-emphasis:600;
+  font-weight:400;
+  & :is(button,summary,strong,b) { font-weight:var(--clinic-emphasis); }
+  & :is(.clinic-list-row small,.clinic-price-card__caption,.clinic-shell__welcome-promo small,.clinic-shell__launcher-subtitle) { font-weight:400; }
   --clinic-surface:#fff;
   --aura-dialogue-size:15px;
-  --clinic-text:#141414;
+  --clinic-text:#212333;
   --clinic-error-text:#b91c1c;
   --aura-raised:white;
   --clinic-line:#cbd2dc;
@@ -1189,12 +1192,19 @@ button.clinic-list-row:enabled { cursor:pointer; }
   }
   & .clinic-shell__tabs button {
     min-height:44px; padding:4px; border:0; border-radius:10px;
-    font-size:14px; font-weight:500; line-height:1.22; text-decoration:none; color:var(--clinic-text-soft);
+    font-size:14px; font-weight:var(--clinic-emphasis,500); line-height:1.22; text-decoration:none; color:var(--clinic-text-soft);
   }
   & .clinic-shell__tabs [aria-selected="true"] {
     color:var(--clinic-text); background:var(--aura-selected); box-shadow:0 1px 4px #24355c26;
   }
   & .clinic-price-list { --clinic-font-list-price:14px; }
+  & [data-clinic-catalog-panel] {
+    margin-block:8px 12px;
+    padding-block:12px 8px;
+  }
+  &.is-mobile-fullscreen [data-clinic-catalog-panel] {
+    margin-bottom:max(12px,env(safe-area-inset-bottom));
+  }
   & .clinic-shell__feed, & .clinic-booking__intro { --clinic-font-main:var(--aura-dialogue-size); }
   & .clinic-case-card__photo { border-radius:16px; }
   & .clinic-msg__links {
@@ -1208,18 +1218,35 @@ button.clinic-list-row:enabled { cursor:pointer; }
   & .clinic-msg__link > .clinic-msg__link-icon { display:none; }
   & .clinic-msg__link > .clinic-msg__link-chevron { width:15px; height:15px; }
   & .clinic-msg__link-icon { background:var(--aura-icon-bg); color:var(--aura-icon); }
-  & :is(.clinic-shell__welcome-promo,.clinic-price-card__promotion) {
+  & .clinic-shell__welcome-promo {
     background:linear-gradient(110deg,var(--aura-promo-a),var(--aura-promo-b));
   }
-  & .clinic-price-card__promotion { align-items:center; gap:11px; border-radius:17px; }
+  & .clinic-price-card--compact .clinic-price-card__promotion {
+    display:grid;gap:16px;margin-top:16px;padding:8px 0;background:transparent;color:var(--clinic-text-soft);font-size:14px;
+  }
+  & .clinic-price-card__promotion p { margin:0; }
+  & .clinic-price-card__promotion-row {
+    display:grid;grid-template-columns:78px minmax(0,1fr);align-items:baseline;gap:10px;
+  }
+  & .clinic-price-card__promotion-row strong {
+    padding:2px 6px;border-radius:5px;background:var(--aura-icon-bg);color:var(--clinic-text);text-align:center;
+  }
   & .clinic-price-card__promotion > .clinic-price-card__icon {
     width:32px; height:32px; margin:0; padding:7px; border-radius:10px;
     background:white; color:var(--clinic-brand);
   }
-  & .clinic-price-card__detail summary { font-weight:500; }
+  & .clinic-price-card__detail summary { font-weight:var(--clinic-emphasis,500); }
   & :is(.clinic-booking__field input,.clinic-booking__field textarea) { border-color:var(--clinic-line); }
   & .clinic-shell__welcome-promo .clinic-msg__link-icon { background:var(--aura-raised); }
   & :is(.clinic-shell__composer-inner,.clinic-price-card__tabs) { background:var(--aura-well); }
+  & .clinic-shell__composer-inner {
+    border-color:color-mix(in srgb,var(--clinic-line) 75%,var(--clinic-text-soft));
+    &:focus-within {
+      border-color:var(--aura-icon);
+      outline:3px solid color-mix(in srgb,var(--aura-icon) 12%,transparent);
+      outline-offset:0;
+    }
+  }
   & .clinic-shell__composer {
     background:var(--clinic-surface);
     padding:10px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
@@ -1257,7 +1284,7 @@ button.clinic-list-row:enabled { cursor:pointer; }
   --clinic-promo-surface:var(--aura-promo-a);
   color:var(--clinic-text);
   & .clinic-msg--user { background:var(--aura-well); }
-  & :is(.clinic-shell__composer-inner,.clinic-booking__field input,.clinic-booking__field textarea) { border-color:var(--clinic-border); }
+  & :is(.clinic-booking__field input,.clinic-booking__field textarea) { border-color:var(--clinic-border); }
   & .clinic-price-card__tab[aria-pressed="true"] { background:var(--aura-selected); }
   & :is(.clinic-catalog__ask,.clinic-booking__clear,.clinic-price-card__promotion) { color:var(--aura-icon); }
   & :is(.clinic-btn-send,.clinic-catalog__apply,.clinic-booking__submit,.clinic-turn__btn--cta-primary) {

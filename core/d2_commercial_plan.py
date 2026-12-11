@@ -49,6 +49,11 @@ def resolve_d2_commercial_plan(
     for fact_id, fact in sorted(bundle.facts.items()):
         if fact.kind != "promo" or not fact_active_as_of(fact, as_of) or fact_id in shown:
             continue
+        # A price detail already describes the promotion when both use the same
+        # published document. Direct requests keep their full commercial scope.
+        if (include_packages and offer_id and fact.detail_ref and
+                fact.detail_ref.partition("#")[0] == bundle.services[service_id].content_ref):
+            continue
         if promotion_scope == "shown" and fact_id not in shown_promo_fact_ids:
             continue
         if fact.allowed_offer_ids and offer_id not in fact.allowed_offer_ids:

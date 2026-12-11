@@ -71,13 +71,13 @@ def test_demo_pack_loads_commercial_contract_through_snapshot(tmp_path: Path) ->
 
     assert view.client_id == "demo"
     assert not hasattr(classic, "promo_refs")
-    assert classic.price_booster_id == "demo_payment_booster"
-    assert classic.also_list_id == "demo_also_diagnostics"
+    assert classic.price_booster_id == "implant_work_warranty"
+    assert classic.also_list_id == "tax_documents"
     assert not hasattr(caries, "promo_refs")
     assert caries.price_booster_id is None
-    assert caries.also_list_id is None
-    assert len(commercial.price_booster_packages) == 2
-    assert len(commercial.also_list_packages) == 3
+    assert caries.also_list_id == "tax_documents"
+    assert len(commercial.price_booster_packages) == 1
+    assert len(commercial.also_list_packages) == 1
     assert any(item.service_id == "veneers" for item in commercial.service_profiles)
     assert any(item.service_id == "pterygoid_implants" for item in commercial.service_profiles)
     assert commercial.incompatibility_groups[0].explanation_text
@@ -171,9 +171,9 @@ def test_broken_commercial_contract_fails_closed(tmp_path: Path, fault: str, cod
     elif fault == "foreign_tenant":
         payload["client_id"] = "clinic_b"
     elif fault == "two_boosters":
-        classic["price_booster_id"] = ["demo_payment_booster", "demo_warranty_booster"]
+        classic["price_booster_id"] = ["implant_work_warranty", "demo_warranty_booster"]
     elif fault == "two_also":
-        classic["also_list_id"] = ["demo_also_diagnostics", "demo_also_followup"]
+        classic["also_list_id"] = ["tax_documents", "demo_also_followup"]
     elif fault == "legacy_forms":
         payload["promo_facts"] = [{"fact_id": "implant_same_day_discount", "short_text": "Другая короткая форма."}]
     elif fault == "promo_cap":
@@ -208,7 +208,7 @@ def test_tenants_do_not_share_commercial_packages(tmp_path: Path) -> None:
     payload = _read_commercial(root, "clinic_b")
     payload["price_booster_packages"][0]["package_id"] = "clinic_b_only_booster"
     for profile in payload["service_profiles"]:
-        if profile.get("price_booster_id") == "demo_payment_booster":
+        if profile.get("price_booster_id") == "implant_work_warranty":
             profile["price_booster_id"] = "clinic_b_only_booster"
     _write_commercial(root, payload, "clinic_b")
 
@@ -248,7 +248,7 @@ def test_legacy_marketing_lists_are_not_d2_authority(tmp_path: Path, monkeypatch
     view = _load(root)
     classic = next(item for item in view.commercial.service_profiles if item.service_id == "classic")
     assert not hasattr(classic, "promo_refs")
-    assert classic.price_booster_id == "demo_payment_booster"
-    assert classic.also_list_id == "demo_also_diagnostics"
+    assert classic.price_booster_id == "implant_work_warranty"
+    assert classic.also_list_id == "tax_documents"
     assert all(package.package_id != "fact:installment_12" for package in view.commercial.price_booster_packages)
     assert os.environ["BOT_LOG_DIR"].startswith(str(tmp_path))

@@ -112,7 +112,7 @@ try{
   const aura=fixtures.config.design==='aura';
   const titleNode=nodes.find(node=>node.attributes?.includes(aura?'data-clinic-assistant-name':'data-clinic-header-name'));
   const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',{nodeId:titleNode.nodeId});
-  const family=aura?'Geist':'Inter';
+  const family='Inter';
   if(!fonts.length||fonts.some(font=>!font.isCustomFont||!font.familyName.startsWith(family)))throw new Error('Bundled '+family+' not rendered: '+JSON.stringify(fonts));
   // Approved Aura list and the existing Orbit card, measured at 390 CSS pixels.
   const actual = await catalog.locator('.clinic-catalog__row').first().evaluate(row => {
@@ -228,6 +228,42 @@ try{
   await page.evaluate(()=>document.body.style.width='93%');
   await page.locator('[data-clinic-close]').click();
   if(await page.evaluate(()=>document.body.style.width)!=='93%')throw Error('Widget replaced a newer host style');
+  // Model a keyboard that shrinks/pans the visual viewport only. Resizing the
+  // whole page would also shrink the layout viewport and miss a covered input.
+  const input=page.locator('[data-clinic-input]');
+  for(const [width,height] of [[390,844],[844,390]]){
+    await page.setViewportSize({width,height});
+    await page.locator('[data-clinic-launcher-open],[data-clinic-launcher]').first().click();
+    await page.locator('[data-clinic-tab=assistant]').click();
+    await input.fill('Первая строка\nВторая строка\nТретья строка\nЧетвёртая строка\nПятая строка');
+    const readings=await input.evaluate(async el=>{
+      const viewport=window.visualViewport;
+      const fullHeight=viewport.height;
+      const draft=el.value;
+      const send=el.form.querySelector('[data-clinic-send]');
+      const results=[];
+      try{
+        for(const [height,top] of [[fullHeight-180,0],[fullHeight-230,0],[fullHeight-266,0],[fullHeight-230,35],[fullHeight,0]]){
+          Object.defineProperty(viewport,'height',{configurable:true,value:height});
+          Object.defineProperty(viewport,'offsetTop',{configurable:true,value:top});
+          viewport.dispatchEvent(new Event('resize'));viewport.dispatchEvent(new Event('scroll'));
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          for(const node of [el,send]){
+            const r=node.getBoundingClientRect();
+            const hit=node.getRootNode().elementFromPoint(r.x+r.width/2,r.bottom-2);
+            if(r.top<top-1||r.bottom>top+height+1||!node.contains(hit))
+              results.push({node:node.tagName,height,top,bottom:r.bottom,hit:hit?.tagName});
+          }
+          if(el.value!==draft||el.getRootNode().activeElement!==el)throw Error('Keyboard lost draft or focus');
+        }
+      }finally{
+        delete viewport.height;delete viewport.offsetTop;viewport.dispatchEvent(new Event('resize'));
+      }
+      return results;
+    });
+    if(readings.length)throw Error('Keyboard covered composer at '+width+': '+JSON.stringify(readings));
+    await page.locator('[data-clinic-close]').click();
+  }
   if(errors.length||forbidden.length)throw new Error(JSON.stringify({errors,forbidden}));
   console.log(JSON.stringify({passed:true,fonts,provider:0}));
 }finally{await browser.close();await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>hostServer.close(resolve))]);}

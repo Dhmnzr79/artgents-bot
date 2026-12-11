@@ -2,31 +2,16 @@
   "version": 1,
   "price_booster_packages": [
     {
-      "package_id": "demo_payment_booster",
-      "name": "Оплата",
-      "body_text": "Удобный способ оплаты можно обсудить на консультации."
-    },
-    {
-      "package_id": "demo_warranty_booster",
-      "name": "Гарантия",
-      "body_text": "Условия гарантии фиксируются в договоре."
+      "package_id": "implant_work_warranty",
+      "name": "Гарантия на работу врача",
+      "body_text": "Гарантия на работу врача и установку импланта — 1 год при соблюдении рекомендаций и прохождении контрольных осмотров."
     }
   ],
   "also_list_packages": [
     {
-      "package_id": "demo_also_diagnostics",
-      "name": "Также мы предлагаем",
-      "body_text": "Перед лечением доступна диагностика по показаниям."
-    },
-    {
-      "package_id": "demo_also_followup",
-      "name": "Сопровождение",
-      "body_text": "После лечения клиника сопровождает пациента по утверждённому плану."
-    },
-    {
-      "package_id": "demo_also_warranty",
-      "name": "Гарантия",
-      "body_text": "Гарантия на работу врача и импланты фиксируется в договоре."
+      "package_id": "tax_documents",
+      "name": "Документы для вычета",
+      "body_text": "Подготовим документы об оплате лечения для оформления налогового вычета."
     }
   ],
   "service_profiles": [
@@ -36,24 +21,97 @@
         "includes",
         "stages"
       ],
-      "price_booster_id": "demo_payment_booster",
-      "also_list_id": "demo_also_diagnostics"
+      "price_booster_id": "implant_work_warranty",
+      "also_list_id": "tax_documents"
     },
     {
-      "service_id": "caries"
+      "service_id": "caries",
+      "also_list_id": "tax_documents"
     },
     {
       "service_id": "professional_whitening",
-      "price_booster_id": "demo_payment_booster",
-      "also_list_id": "demo_also_diagnostics"
+      "also_list_id": "tax_documents"
     },
     {
-      "service_id": "veneers"
+      "service_id": "veneers",
+      "also_list_id": "tax_documents"
     },
     {
       "service_id": "pterygoid_implants",
-      "price_booster_id": "demo_payment_booster",
-      "also_list_id": "demo_also_warranty"
+      "price_booster_id": "implant_work_warranty",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "aligners",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "all_on_4",
+      "price_booster_id": "implant_work_warranty",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "all_on_6",
+      "price_booster_id": "implant_work_warranty",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "bone_graft",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "clasp_dentures",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "implant_supported_prosthetics",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "one_stage",
+      "price_booster_id": "implant_work_warranty",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "periodontitis",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "pulpitis",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "removable_dentures",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "sinus_lift",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "teeth_treatment",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "temporary_teeth",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "tomography",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "tooth_extraction",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "zirconia_crowns",
+      "also_list_id": "tax_documents"
+    },
+    {
+      "service_id": "zygomatic_implants",
+      "price_booster_id": "implant_work_warranty",
+      "also_list_id": "tax_documents"
     }
   ],
   "incompatibility_groups": [

@@ -91,7 +91,9 @@ def render_response_parts(plan: ResolvedResponsePlan, *, include_lead: bool = Tr
             parts.append(plan.patient_text.strip())
         parts.extend(block.display_text.strip() for block in plan.requested_fact_blocks)
         _append_price_texts(parts, (block.display_text.strip() for block in plan.promo_blocks), "promotion")
-        _append_price_texts(parts, _render_d2_commercial_packages(plan), "compatibility")
+        _append_price_texts(parts, (block.body_text.strip() for block in
+            (plan.d2_price_booster_block, plan.d2_also_list_block) if block is not None), "benefits")
+        _append_price_texts(parts, (block.explanation_text.strip() for block in plan.d2_compatibility_blocks), "compatibility")
         _append_price_texts(parts, _render_amplifier_list(plan), "benefits")
         _append_price_texts(parts, _render_textual_cta(plan), "consultation")
         if include_lead:

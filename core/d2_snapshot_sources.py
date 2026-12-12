@@ -216,6 +216,7 @@ def build_d2_snapshot_sources(
     transport_kind: str = "blocking",
     shown_secondary_ref_ids: tuple[str, ...] = (),
     shown_promo_fact_ids: tuple[str, ...] = (),
+    document_ui: bool = True,
 ) -> ResponsePlanMaterializationSources:
     """Construct sources only after validating identity and every model-selected ref."""
     if snapshot.client_id != model_view.client_id or snapshot.fingerprint != model_view.fingerprint:
@@ -263,6 +264,8 @@ def build_d2_snapshot_sources(
         if isinstance(topic, str) and topic and topic == topic.strip():
             direction_map.setdefault(topic, []).extend(content.allowed_service_ids)
             content_topics_by_ref[content.content_ref] = topic
+        if not document_ui:
+            continue
         quick = [candidate for candidate, _ in _document_followups(content, meta)]
         video = None
         key = meta.get("video_key")

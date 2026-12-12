@@ -1586,6 +1586,9 @@ export function mountWidget(root, config, { pagePath } = {}) {
       endPendingRequest();
       if (state.unread && !state.isOpen) unreadDot?.classList.add("is-visible");
       renderFeed({preserveScroll});
+      if (clientId === "demo" && uiData?.client_id === clientId && uiData.ui?.open_catalog === true) {
+        switchTab("catalog");
+      }
       syncSendState();
     };
 

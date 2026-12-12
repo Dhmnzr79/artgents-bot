@@ -44,12 +44,15 @@ def public_dialogue_plan(resolved):
     return public_plan
 
 
-def _project_pair(ref, result):
+def _project_pair(ref, result, *, omit_card_text=False):
     resolved = result.response.resolved
     public_plan = public_dialogue_plan(resolved)
     safe_text = render_response_text(public_plan, include_lead=False, include_card_details=True)
     price_blocks = (*((resolved.d2_price_block,) if resolved.d2_price_block else ()),
         *resolved.d2_price_detail_blocks)
+    if omit_card_text and price_blocks:
+        safe_text = "\n".join(b.display_text for b in public_plan.information_blocks
+                              if b.publication == "model_prose")
     offers = tuple({(row.source_client_id, row.offer_id, row.service_id):
         D2ShownPriceOfferRef(source_client_id=row.source_client_id,
             offer_id=row.offer_id, service_id=row.service_id)
@@ -109,7 +112,7 @@ def _current_offers(context, snapshot, store, scope):
     return refs
 
 
-def project_completed_dialogue(context, snapshot, store, policy):
+def project_completed_dialogue(context, snapshot, store, policy, *, omit_card_text=False):
     """TTL already authorized this read; projection never interprets user text."""
     if context.freshness != "fresh":
         return context
@@ -119,7 +122,7 @@ def project_completed_dialogue(context, snapshot, store, policy):
         if not isinstance(ref, D2DialogueReceiptRef):
             raise ValueError("d2_history_receipt_required")
         result = _receipt(store, key, ref.request_id, context.source_revision, ref.committed_at_turn)
-        pairs.append(_project_pair(ref, result))
+        pairs.append(_project_pair(ref, result, omit_card_text=omit_card_text))
     scope = None
     reference = snapshot.state.discussion_request_id
     if reference is not None:

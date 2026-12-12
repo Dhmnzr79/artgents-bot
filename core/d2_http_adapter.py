@@ -21,10 +21,16 @@ from session import (
 )
 
 
+# Set only by the loopback launcher, never by a request or client configuration.
+local_demo_provider = None
+
+
 def _response_payload(turn, *, session_key: SessionKey) -> dict:
     # The D2 completion already contains the final text and projected UI.
     # Do not reselect, re-render, or run legacy finalization here.
     ui = turn.response.ui_projection.model_dump(mode="json")
+    if session_key.client_id == "demo" and turn.open_catalog:
+        ui["open_catalog"] = True
     return {
         "answer": turn.response.rendered_text,
         "attribution_kind": turn.response.resolved.attribution_kind,
@@ -107,10 +113,11 @@ def run_d2_ask_json(data: dict, *, client_id: str, peer_ip: str | None = None) -
         lead_before = capture_lead_session_row(sid)
         full_audit("lead_session_before", row=lead_before)
         try:
+            factory = local_demo_provider if client_id == "demo" and local_demo_provider else D2HttpProvider
             turn = run_d2_dialogue_turn(
                 session_key=key,
                 user_message=user_message,
-                provider=D2HttpProvider(admission=lambda: reserve_demo_call(
+                provider=factory(admission=lambda: reserve_demo_call(
                     sid=sid, request_id=request_id, visitor_id=data.get("visitor_id"),
                     peer_ip=peer_ip, client_id=client_id,
                 )) if client_id in DEMO_CLIENTS else D2HttpProvider(admission=usage.model if usage else None),

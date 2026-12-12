@@ -93,6 +93,7 @@ def _turn_from_completion(completion: D2CompletedTurn, *, idempotent_replay: boo
         idempotent_replay=idempotent_replay,
         lead_effect=completion.lead_effect,
         catalog_version=completion.catalog_version,
+        open_catalog=completion.open_catalog,
     )
 
 
@@ -458,6 +459,7 @@ def _commit_non_price_d2_turn(
     consent_receipt: LeadConsentReceipt | None = None,
     lead_consent_request_id: str | None = None,
     entry_page_context=None,
+    open_catalog=False,
 ) -> D2DialogueTurn:
     """Commit a result and its receipt references in the sole D2 store."""
     full_audit("materialized_response", response=response, branch="non_price")
@@ -507,6 +509,7 @@ def _commit_non_price_d2_turn(
         lead_consent_request_id=lead_consent_request_id,
         dialogue_ref=next((ref for ref in state.dialogue_pairs if ref.request_id==request_id),None),
         catalog_version=tenant_fingerprint,
+        open_catalog=open_catalog,
     )
     full_audit("commit_intent", state=state, completion=completion, branch="non_price")
     diagnostics.stage("commit")
@@ -572,7 +575,8 @@ def _run_reserved_d2_dialogue_turn(
         snapshot, expected_session_key=session_key,
         activity=previous.activity if previous else None, policy=ttl_policy, now=now,
     )
-    context = project_completed_dialogue(context, snapshot, store, ttl_policy)
+    c2 = session_key.client_id == "demo" and getattr(provider, "local_c2", False) is True
+    context = project_completed_dialogue(context, snapshot, store, ttl_policy, omit_card_text=c2)
     full_audit(
         "model_context", record=previous, state=snapshot.state,
         context=context, tenant_fingerprint=tenant.fingerprint,
@@ -642,7 +646,20 @@ def _run_reserved_d2_dialogue_turn(
         raw = provider.generate(provider_input)
         full_audit("raw_model_response", raw=raw)
         diagnostics.stage("parse")
-        if isinstance(raw, D2PriceToolReply):
+        if c2:
+            if not isinstance(raw, D2ParsedDialogueResult):
+                raise ValueError("c2_result_required")
+            result = raw
+            # Only the single current receipt can authorize a textual detail.
+            # No UI click is recorded and no offer ID comes from the model.
+            for block in raw.blocks:
+                if isinstance(block, DetailOperation):
+                    offer, = context.ordinary.d2_shown_price_offer_refs
+                    selected_price_detail_action = D2PriceDetailUiAction(
+                        source_client_id=offer.source_client_id, service_id=offer.service_id,
+                        offer_ids=(offer.offer_id,), aspect=block.price_detail_aspect,
+                        reply_id="receipt:" + block.price_detail_aspect)
+        elif isinstance(raw, D2PriceToolReply):
             price_reply = raw
             result = raw.result
         else:
@@ -809,8 +826,24 @@ def _run_reserved_d2_dialogue_turn(
             reject_part(block)
             continue
         operations.append(block)
+
+    def mixed_booking():
+        return resolve_d2_booking_lead_entry(
+            snapshot=tenant, session_key=session_key,
+            operations=tuple(p for p in result.blocks if p.kind in {"booking", "price"}
+                and not isinstance(p, D2RejectedOperation)),
+        )
+
+    booking = mixed_booking() if c2 and lead_bridge and booking_blocks else None
+    if c2 and (suppress_forbidden_booking_cta or (booking and booking.kind != "form")):
+        # A single prose block cannot be certified independently of a denied request.
+        operations = [op for op in operations if not isinstance(op, ExplanationOperation)]
+        result = replace(result, blocks=tuple(b for b in result.blocks if not isinstance(b, ExplanationOperation)))
+        if booking and all(b.kind == "booking" for b in result.blocks):
+            return _commit_non_price_d2_turn(response=booking.response, **commit_args)
     sources = build_d2_snapshot_sources(
         tenant, model_view=view, operations=tuple(operations), session_key=session_key,
+        document_ui=not c2,
         shown_promo_fact_ids=(() if selected_price_select_action is not None
                               else context.retained_shown_ids.promo_fact_ids),
         shown_secondary_ref_ids=context.retained_shown_ids.secondary_ref_ids,
@@ -870,12 +903,8 @@ def _run_reserved_d2_dialogue_turn(
             or all(isinstance(block, OffTopicOperation) for block in result.blocks)),
     )
     if lead_bridge and booking_blocks:
-        # Resolve siblings before the existing lead owner mutates intake state.
-        booking = resolve_d2_booking_lead_entry(
-            snapshot=tenant, session_key=session_key,
-            operations=tuple(p for p in result.blocks if p.kind in {"booking", "price"}
-                and not isinstance(p, D2RejectedOperation)),
-        )
+        if not c2:
+            booking = mixed_booking()
         booking_part = booking.response.resolved.d2_request_parts[0].model_copy(
             update={"request_id": booking_blocks[0].request_id})
         values = response.resolved.model_dump()
@@ -920,7 +949,7 @@ def _run_reserved_d2_dialogue_turn(
         "secondary_ref_ids": tuple(dict.fromkeys((
             *context.retained_shown_ids.secondary_ref_ids, *_shown_secondary_ref_ids(response),
             *((f"price_detail_clicked:{selected_price_detail_action.service_id}:{selected_price_detail_action.aspect}",)
-              if selected_price_detail_action is not None else ()),
+              if selected_price_detail_action is not None and selected_ui_ref is not None else ()),
         ))),
     })
     state = D2SessionState(
@@ -930,4 +959,5 @@ def _run_reserved_d2_dialogue_turn(
         accumulated_shown_ids=accumulated, terminal_state=delta.terminal_state,
         clarify_pending=pending is not None, clarify_task=pending,
     )
-    return _commit_non_price_d2_turn(response=response, prepared_state=state, **commit_args)
+    return _commit_non_price_d2_turn(response=response, prepared_state=state,
+        open_catalog=c2 and getattr(result, "open_catalog", False), **commit_args)

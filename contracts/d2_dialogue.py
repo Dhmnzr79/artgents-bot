@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal, Protocol, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from contracts.d2_session_context import (
     D2SessionState, D2SessionActivity, D2SessionContextProjection,
@@ -77,7 +77,7 @@ class D2PriceToolReply:
 
 
 class D2RawProvider(Protocol):
-    def generate(self, request: D2ProviderInput) -> str | D2PriceToolReply:
+    def generate(self, request: D2ProviderInput) -> str | D2PriceToolReply | D2ParsedDialogueResult:
         """Return ordinary text or native price requests, without an envelope adapter."""
         ...
 
@@ -106,6 +106,7 @@ class D2CompletedTurn(ResponsePlanModel):
     consent_receipt: LeadConsentReceipt | None = None
     lead_consent_request_id: str | None = None
     dialogue_ref: D2DialogueReceiptRef | None = None
+    open_catalog: bool = Field(default=False, exclude_if=lambda value: not value)
     catalog_version: str | None = None
 
     @model_validator(mode="after")
@@ -135,3 +136,4 @@ class D2DialogueTurn:
     idempotent_replay: bool = False
     lead_effect: D2LeadEffect = D2LeadEffect()
     catalog_version: str | None = None
+    open_catalog: bool = False

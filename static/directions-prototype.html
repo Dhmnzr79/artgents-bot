@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Направления · Прототип</title>
+  <link rel="stylesheet" href="widget/fonts.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef0f5; color: #212333; font: 400 15px/1.5 Onest, sans-serif; }
+    main { width: min(100% - 24px, 430px); min-height: 640px; margin: 24px auto; padding: 22px 18px; border-radius: 20px; background: white; }
+    .search { display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 12px; border: 1px solid #cbd2dc; border-radius: 12px; color: #8792a5; }
+    .search svg { width: 17px; height: 17px; flex: none; }
+    .search input { width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: #212333; font: inherit; }
+    .search input::placeholder { color: #8792a5; }
+    .list { margin-top: 16px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 12px 0; border: 0; border-bottom: 1px solid #cbd2dc; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+    .row:last-child { border-bottom: 0; }
+    .row svg { width: 17px; height: 17px; flex: none; }
+    .row:hover { color: var(--brand); }
+    .row:focus-visible, .search:focus-within, .back:focus-visible { outline: 2px solid #0c2fe0; outline-offset: 3px; }
+    .back { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 14px; padding: 0; border: 0; background: transparent; color: #687385; font: inherit; font-size: 13px; cursor: pointer; }
+    .back svg { width: 36px; height: 36px; padding: 9px; border: 1px solid #cbd2dc; border-radius: 11px; }
+    .empty { color: #687385; }
+    .service-title { margin: 4px 0 14px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+    .price-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content 17px; align-items: baseline; gap: 8px; }
+    .price-row .amount { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .price-row svg { align-self: center; }
+    .actions { margin-top: 24px; }
+    .apply, .ask { display: block; width: 100%; min-height: 48px; border: 0; border-radius: 12px; font: 600 14px/1.4 Onest, sans-serif; cursor: pointer; }
+    .apply { background: var(--brand); color: white; }
+    .ask { margin-top: 6px; background: transparent; color: var(--brand); }
+    .search[hidden], .actions[hidden], .back[hidden] { display: none; }
+    @media (max-width: 440px) { body { background: white; } main { width: 100%; margin: 0; border-radius: 0; } }
+  </style>
+</head>
+<body>
+  <main>
+    <button class="back" type="button" hidden></button>
+    <label class="search" aria-label="Поиск услуги или направления"><span class="search-icon"></span><input type="search" placeholder="Найти услугу или направление…"></label>
+    <div class="list"></div>
+    <div class="actions" hidden><button class="apply" type="button">Оставить заявку</button><button class="ask" type="button">Задать вопрос об услуге</button></div>
+  </main>
+  <script type="module">
+    import { createWidgetIcon } from './widget/icons.js';
+
+    const list = document.querySelector('.list');
+    const back = document.querySelector('.back');
+    const input = document.querySelector('input');
+    const search = document.querySelector('.search');
+    const actions = document.querySelector('.actions');
+    document.querySelector('.search-icon').append(createWidgetIcon('search'));
+    const params = new URLSearchParams(location.search);
+    const clientId = params.get('client') === 'nikadent' ? 'nikadent' : 'demo';
+    document.documentElement.style.setProperty('--brand', clientId === 'nikadent' ? '#662482' : '#0c2fe0');
+    let catalog;
+    let activeSection = null;
+    let activeService = null;
+
+    function render() {
+      list.replaceChildren();
+      back.hidden = !activeSection;
+      search.hidden = Boolean(activeService);
+      actions.hidden = !activeService;
+      if (activeService) {
+        back.replaceChildren(createWidgetIcon('arrow', '', 'left'), document.createTextNode(activeSection.title));
+        const heading = document.createElement('h1');
+        heading.className = 'service-title';
+        heading.textContent = activeService.name;
+        list.append(heading);
+        for (const offer of activeService.price?.rows || []) {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'row price-row';
+          const title = document.createElement('span');
+          title.textContent = offer.variant_label || offer.service_name || activeService.name;
+          const amount = document.createElement('span');
+          amount.className = 'amount';
+          amount.textContent = offer.price_display_text;
+          row.append(title, amount, createWidgetIcon('arrow'));
+          row.addEventListener('click', () => {
+            location.href = './price-card-prototype.html?client=' + encodeURIComponent(clientId) + '&offer=' + encodeURIComponent(offer.offer_id);
+          });
+          list.append(row);
+        }
+        return;
+      }
+      input.placeholder = activeSection ? 'Найти услугу…' : 'Найти услугу или направление…';
+      const query = input.value.trim().toLocaleLowerCase('ru');
+      const rows = activeSection
+        ? catalog.services.filter(service => service.section_id === activeSection.section_id)
+        : catalog.sections;
+      for (const item of rows) {
+        const title = activeSection ? item.name : item.title;
+        if (query && !title.toLocaleLowerCase('ru').includes(query)) continue;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'row';
+        row.append(document.createTextNode(title), createWidgetIcon('arrow'));
+        row.addEventListener('click', () => {
+          if (activeSection) activeService = item;
+          else activeSection = item;
+          input.value = '';
+          back.replaceChildren(createWidgetIcon('arrow', '', 'left'), document.createTextNode('Все направления'));
+          render();
+        });
+        list.append(row);
+      }
+      if (!list.children.length) {
+        const message = document.createElement('p');
+        message.className = 'empty';
+        message.textContent = 'Ничего не найдено';
+        list.append(message);
+      }
+    }
+
+    back.addEventListener('click', () => {
+      if (activeService) activeService = null;
+      else activeSection = null;
+      input.value = '';
+      render();
+    });
+    document.querySelector('.apply').addEventListener('click', () => {
+      const offer = activeService.price?.rows[0];
+      if (offer) location.href = './price-card-prototype.html?client=' + encodeURIComponent(clientId) + '&offer=' + encodeURIComponent(offer.offer_id) + '#booking';
+    });
+    document.querySelector('.ask').addEventListener('click', () => {
+      const question = window.prompt('Вопрос об услуге «' + activeService.name + '»');
+      if (question?.trim()) window.alert('Это прототип. Вопрос сохранён только в этом окне.');
+    });
+    input.addEventListener('input', render);
+    try {
+      const response = await fetch('/api/widget-catalog?client_id=' + encodeURIComponent(clientId));
+      if (!response.ok) throw new Error('catalog');
+      catalog = await response.json();
+      render();
+    } catch {
+      list.textContent = 'Не удалось загрузить каталог. Обновите страницу.';
+    }
+  </script>
+</body>
+</html>

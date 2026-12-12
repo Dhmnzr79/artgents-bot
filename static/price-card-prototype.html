@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ответ консультанта о цене · Прототип</title>
+  <link rel="stylesheet" href="widget/fonts.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: white;
+      color: #343846;
+      font: 400 15px/1.55 var(--face, Onest), system-ui, sans-serif;
+    }
+    main {
+      max-inline-size: 430px;
+      margin: clamp(24px, 6vh, 60px) auto;
+      padding-inline: 20px;
+    }
+    h1 { margin: 0; font: inherit; }
+    header { margin-block-end: 14px; }
+    p { margin: 0; }
+    p + p { margin-block-start: 10px; }
+    strong { font-weight: 500; }
+    :root { --ink-muted: #596173; --line: #dfe2e9; --brand: #0c2fe0; }
+    nav { margin-bottom:16px; }
+    a { color:inherit; }
+    nav a { display:inline-flex; align-items:center; gap:10px; min-height:44px; color:var(--ink-muted); font-size:13px; line-height:1.4; text-decoration:none; }
+    .back-icon { box-sizing:border-box; flex:none; width:36px; height:36px; padding:9px; border:1px solid #cbd2dc; border-radius:11px; }
+    :focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
+    details { margin-top:16px; border-block:1px solid var(--line); }
+    summary { display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer; font-weight:500; list-style:none; }
+    summary::-webkit-details-marker { display:none; }
+    summary::after { content:""; width:7px; height:7px; margin-inline-end:4px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+    details[open] summary::after { transform:rotate(225deg); }
+    details p { padding-bottom:12px; }
+    .offer { margin-block:16px 0; }
+    .offer strong { color:var(--brand); }
+    .action { display:block; box-sizing:border-box; width:100%; margin-top:20px; padding:13px; border:0; border-radius:12px; background:var(--brand); color:white; text-align:center; text-decoration:none; font:600 15px/1.45 var(--face, Onest),sans-serif; cursor:pointer; }
+    .directory a { display:flex; justify-content:space-between; align-items:center; min-height:44px; border-bottom:1px solid var(--line); text-decoration:none; }
+    .directory a::after { content:"→"; }
+    form label { display:block; margin-top:14px; }
+    input { box-sizing:border-box; display:block; width:100%; margin-top:4px; border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; }
+    .hint { margin-top:12px; font-size:13px; color:var(--ink-muted); }
+    .preview { margin:28px 0; padding-top:12px; border-top:1px solid var(--line); display:grid; gap:8px; }
+    .preview label { display:grid; gap:4px; color:var(--ink-muted); font-size:13px; }
+    select { width:100%; min-width:0; padding:6px; font:inherit; }
+    .stages { margin:16px 0; }
+    .stages p { margin:0; padding-block:10px; border-top:1px solid var(--line); }
+    .stages h2 { margin:0 0 8px; font:inherit; font-weight:500; }
+    .stage-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; }
+    .stage-heading strong { white-space:nowrap; }
+    .stage-note { display:block; margin-top:4px; font-size:14px; color:var(--ink-muted); }
+    [hidden] { display:none; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Хлебные крошки"></nav>
+    <section id="price">
+      <article aria-live="polite">Загружаем прайс…</article>
+      <a class="action" href="#booking" hidden>Оставить заявку</a>
+    </section>
+    <section id="directory" class="directory" hidden></section>
+    <section id="booking" hidden>
+      <h1></h1>
+      <p class="hint">Тестовая форма. Контактные данные остаются на этой странице.</p>
+      <form>
+        <label>Как к вам обращаться<input name="name" autocomplete="given-name" required></label>
+        <label>Телефон<input name="phone" type="tel" autocomplete="tel" required></label>
+        <button class="action" type="submit">Проверить заявку</button>
+      </form>
+      <p class="hint" role="status"></p>
+    </section>
+    <aside class="preview" aria-label="Просмотр цен">
+      <label>Шрифт<select id="face"><option>Onest</option><option>Geist</option></select></label>
+      <label>Клиника<select id="tenant"><option value="demo">Демо</option><option value="nikadent">НикаДент</option></select></label>
+      <label>Позиция прайса<select id="position" disabled></select></label>
+    </aside>
+  </main>
+  <script type="module" src="./price-card-preview.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оформление акции · Сравнение вариантов</title>
+<link rel="stylesheet" href="widget/fonts.css">
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#f6f7fa; color:#343846; font:400 15px/1.5 Geist,system-ui,sans-serif }
+  main { max-width:1370px; margin:clamp(24px,8vh,84px) auto; padding:0 clamp(12px,3vw,40px) }
+  h1 { font-size:clamp(23px,3vw,32px); font-weight:500; margin:0 0 24px }
+  .variants { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr)); gap:20px }
+  figure { margin:0 }
+  figcaption { margin:0 0 8px; color:#596173; font-size:14px }
+  .panel { padding:16px; border:1px solid #e3e3ed; border-radius:20px; background:white }
+  .prompt { display:flex; align-items:center; justify-content:space-between; min-height:44px; padding:0 14px; border:1px solid #dfe2e9; border-radius:12px; font-size:14px }
+  svg { width:17px; height:17px; flex:none }
+  .prompt svg { color:#8591a5 }
+  :root { --brand:#662482; --accent:#f29100 }
+  :root:has(#clinic option[value="demo"]:checked) { --brand:#0c2fe0; --accent:#81bfc5 }
+  .controls { display:flex; align-items:center; gap:10px; margin-bottom:24px; color:#596173 }
+  select { padding:6px 10px; border:1px solid #dfe2e9; border-radius:8px; background:white; color:#343846; font:inherit }
+  .promo { display:flex; align-items:center; gap:12px; min-height:74px; margin-top:14px; padding:12px 14px; border-radius:15px; color:inherit; text-decoration:none }
+  .promo:focus-visible { outline:2px solid var(--brand); outline-offset:3px }
+  .promo:hover strong { color:var(--brand) }
+  .copy { flex:1; min-width:0 }
+  strong { display:block; font-size:15px; font-weight:500; line-height:1.35 }
+  small { display:block; margin-top:4px; color:#596173; font-size:12px; line-height:1.4 }
+  .word { background:radial-gradient(ellipse at 100% 110%,color-mix(in srgb,var(--accent) 25%,white),transparent 58%),linear-gradient(115deg,color-mix(in srgb,var(--brand) 10%,white),white) }
+  .word strong span,.amount,.promo svg { color:var(--brand) }
+  .marker { background:color-mix(in srgb,var(--brand) 2%,white) }
+  .marker strong span { background:linear-gradient(transparent 68%,color-mix(in srgb,var(--brand) 23%,white) 68%) }
+  .price { background:color-mix(in srgb,var(--brand) 5%,white) }
+  .amount { font-size:21px; font-weight:500; white-space:nowrap }
+  dialog { width:min(340px,88vw); border:0; border-radius:16px; padding:24px; color:inherit }
+  dialog::backdrop { background:#21233355 }
+  dialog p { margin:8px 0 18px }
+  dialog button { font:inherit; cursor:pointer }
+</style>
+<main>
+  <h1>Бесплатная консультация</h1>
+  <label class="controls">Цвета клиники <select id="clinic"><option value="nikadent">НикаДент</option><option value="demo">Демо</option></select></label>
+  <div class="variants">
+    <figure><figcaption>Цветное слово</figcaption><div class="panel">
+      <a class="promo word" href="#offer"><span class="copy"><strong><span>Бесплатная</span> консультация</strong><small>По ортопедии, имплантации и протезированию</small></span></a>
+    </div></figure>
+    <figure><figcaption>Маркер под словом</figcaption><div class="panel">
+      <a class="promo marker" href="#offer"><span class="copy"><strong><span>Бесплатная</span> консультация</strong><small>По ортопедии, имплантации и протезированию</small></span></a>
+    </div></figure>
+    <figure><figcaption>Сумма справа</figcaption><div class="panel">
+      <a class="promo price" href="#offer"><span class="copy"><strong>Консультация</strong><small>По ортопедии, имплантации и протезированию</small></span><span class="amount">0 ₽</span></a>
+    </div></figure>
+  </div>
+  <dialog id="offer" aria-labelledby="offer-title">
+    <strong id="offer-title">Бесплатная консультация</strong>
+    <p>По ортопедии, имплантации и протезированию.</p>
+    <form method="dialog"><button>Закрыть</button></form>
+  </dialog>
+</main>
+<script type="module">
+  import { createWidgetIcon } from './widget/icons.js';
+  const offer = document.querySelector('#offer');
+  for (const promo of document.querySelectorAll('.promo')) {
+    const prompt = document.createElement('div');
+    prompt.className = 'prompt';
+    prompt.append('Врачи клиники', createWidgetIcon('arrow'));
+    promo.before(prompt);
+    if (!promo.classList.contains('price')) promo.append(createWidgetIcon('arrow'));
+    promo.addEventListener('click', event => {
+      event.preventDefault();
+      offer.showModal();
+    });
+  }
+</script>
+</html>

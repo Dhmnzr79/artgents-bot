@@ -37,7 +37,16 @@ def build_d2_price_offer_row(
         for item in service.options
     ):
         raise MaterializationOwnershipError("d2_price_option_unavailable")
-    detail_fields = dict(includes=tuple(offer.package.includes),
+    card_copy = offer.package.card_copy
+    if card_copy and offer.required_conditions_metadata:
+        paragraphs = list(card_copy.paragraphs)
+        visible = {p.replace("**", "") for p in paragraphs}
+        for entry in offer.required_conditions_metadata.conditions:
+            if entry.display_text not in visible:
+                paragraphs.append(entry.display_text)
+                visible.add(entry.display_text)
+        card_copy = card_copy.model_copy(update={"paragraphs": tuple(paragraphs)})
+    detail_fields = dict(card_copy=card_copy, includes=tuple(offer.package.includes),
                          excludes=tuple(offer.package.excludes),
                          stages=d2_payment_stage_texts(offer))
     variant = d2_offer_variant_label(bundle, offer)

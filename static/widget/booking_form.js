@@ -3,6 +3,49 @@ import { createWidgetIcon } from './icons.js';
 
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;};
 
+function formatBookingPhone(input, event, previousValue) {
+  const raw = input.value;
+  const digits = raw.replace(/\D/g, '');
+  const capacity = /^[78]/.test(digits) ? 11 : 10;
+  if (digits.length > capacity) {
+    const caret = Math.max(0, (input.selectionEnd ?? raw.length) - (raw.length - previousValue.length));
+    input.value = previousValue;
+    input.setSelectionRange(caret, caret);
+    return;
+  }
+  if (event.isComposing || !/^\+?[\d\s()-]*$/.test(raw)) return;
+  if (!digits) {
+    if (event.inputType?.startsWith('delete')) input.value = '';
+    return;
+  }
+  if (raw.startsWith('+') && !raw.startsWith('+7')) return;
+  // Let a deletion remove punctuation as well as digits.
+  if (event.inputType?.startsWith('delete')) {
+    if (digits === '7' && raw.startsWith('+7')) input.value = '';
+    return;
+  }
+  // Keep the original leading digit while typing. A pasted ten-digit
+  // national number may itself start with 7 or 8.
+  const typedPrefix = /^[78]/.test(raw) &&
+    (event.inputType === 'insertText' || /^[78] \(/.test(raw) || digits.length === 11);
+  const hasPrefix = raw.startsWith('+7') || typedPrefix;
+  const national = hasPrefix ? digits.slice(1) : digits;
+  const groups = [national.slice(0,3), national.slice(3,6), national.slice(6,8), national.slice(8)];
+  const prefix = typedPrefix && digits.length < 11 ? digits[0] : '+7';
+  const formatted = prefix + (groups[0] ? ' (' + groups[0] : '') +
+    (groups[1] ? ') ' + groups[1] : '') + (groups[2] ? '-' + groups[2] : '') +
+    (groups[3] ? '-' + groups[3] : '');
+  if (formatted === raw) return;
+  const leftDigits = raw.slice(0, input.selectionStart ?? raw.length).replace(/\D/g, '').length;
+  const target = leftDigits + (hasPrefix ? 0 : 1);
+  let caret = 0, count = 0;
+  while (caret < formatted.length && count < target) {
+    if (/\d/.test(formatted[caret++])) count++;
+  }
+  input.value = formatted;
+  input.setSelectionRange(caret, caret);
+}
+
 /** One ephemeral draft, handler and delivery result for every form location. */
 export function createBookingForm({apiBase,clientId,getSid,getCatalog,onEvent=()=>{}}){
   const observe=(kind,ids)=>{try{onEvent(kind,ids);}catch{}};
@@ -51,9 +94,13 @@ export function createBookingForm({apiBase,clientId,getSid,getCatalog,onEvent=()
       const label=el('label','clinic-booking__field',labelText),input=el(type==='textarea'?'textarea':'input');
       if(type!=='textarea')input.type=type;
       input.dataset.bookingField=key;input.name=key;input.value=draft[key];
-      input.required=key==='name'||key==='phone';input.maxLength=key==='wish'?500:key==='name'?120:40;
+      input.required=key==='name'||key==='phone';
+      if(key!=='phone')input.maxLength=key==='wish'?500:120;
       if(key==='name')input.autocomplete='name';
-      if(key==='phone'){input.autocomplete='tel';input.inputMode='tel';input.placeholder='+7 (999) 999-99-99';}
+      if(key==='phone'){
+        input.autocomplete='tel';input.inputMode='tel';input.placeholder='+7 (999) 999-99-99';
+        input.addEventListener('input',event=>formatBookingPhone(input,event,draft.phone));
+      }
       if(key==='wish')input.placeholder='Например, услуга или удобное время для звонка';
       input.addEventListener('input',()=>{input.setCustomValidity('');sync(key,input.value);});
       label.append(input);form.append(label);return input;
@@ -81,8 +128,9 @@ export function createBookingForm({apiBase,clientId,getSid,getCatalog,onEvent=()
       event.preventDefault();if(pending||terminalFailure)return;
       if(!body){
         name.setCustomValidity(name.value.trim()?'':'Укажите имя');
-        const digits=phone.value.replace(/\D/g,'');
-        phone.setCustomValidity(/^(?:7|8)?\d{10}$/.test(digits)?'':'Проверьте номер телефона');
+        const complete = /^(?:\+7|[78])\d{10}$/.test(phone.value.replace(/[\s()-]/g,''))
+          || /^\d{10}$/.test(phone.value);
+        phone.setCustomValidity(complete?'':'Проверьте номер телефона');
         consent.setCustomValidity(consent.checked?'':'Подтвердите согласие перед отправкой');
         if(!form.reportValidity())return;
         body={client_id:clientId,sid:getSid(),request_id:crypto.randomUUID(),visitor_id:visitorIdForClient(clientId),

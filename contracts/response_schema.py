@@ -268,7 +268,14 @@ def _normalize_package_item(value: str) -> str:
     return value.strip().casefold()
 
 
+class PriceCardCopy(TargetSchemaModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    scope: NonBlankStr | None = None
+    paragraphs: tuple[NonBlankStr, ...] = ()
+
+
 class TargetPricePackage(TargetSchemaModel):
+    card_copy: PriceCardCopy | None = None
     label: NonBlankStr
     price_scope_label: NonBlankStr | None = None
     includes: list[NonBlankStr] = Field(default_factory=list)

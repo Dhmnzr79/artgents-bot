@@ -5,7 +5,7 @@ from __future__ import annotations
 from contracts.d2_dialogue_result import DiscussionScope
 from typing import Annotated, Literal, Self, Union
 
-from contracts.response_schema import RequestedDisplayPolicy
+from contracts.response_schema import PriceCardCopy, RequestedDisplayPolicy
 from contracts.lead_consent import LeadConsentPrompt
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Discriminator, Field, Tag, model_validator
@@ -414,6 +414,7 @@ class D2FrozenPriceRow(ResponsePlanModel):
     condition_texts: tuple[NonBlankStr, ...] = ()
     includes: tuple[NonBlankStr, ...] = ()
     excludes: tuple[NonBlankStr, ...] = ()
+    card_copy: PriceCardCopy | None = None
     stages: tuple[NonBlankStr, ...] = ()
 
     @model_validator(mode="after")

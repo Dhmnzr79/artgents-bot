@@ -11,7 +11,11 @@
   "package": {
     "label": "за один частичный протез",
     "includes": [],
-    "excludes": []
+    "excludes": [],
+    "card_copy": {
+      "scope": "за один протез",
+      "paragraphs": []
+    }
   },
   "fact_refs": [],
   "followups": [],

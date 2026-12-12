@@ -137,13 +137,28 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
       if(options && compactPrice)item.classList.add('clinic-list-row');
       if(options&&choice){item.type='button';item.disabled=disabled();item.addEventListener('click',()=>select(choice,message.revision));}
       if(options){const name=document.createElement('span');name.className='clinic-price-card__overview-name';name.textContent=overview?row.service_name:(row.variant_label||row.service_name);item.appendChild(name);}
-      const amount=document.createElement('strong');amount.className='clinic-price-card__amount';
+      const amount=document.createElement(row.mode==='no_public_price'?'span':'strong');amount.className='clinic-price-card__amount';
       amount.textContent=row.price_display_text;
       if(row.mode==='no_public_price')amount.classList.add('clinic-price-card__amount--description');
       else if(!options)amount.classList.add('clinic-price-card__amount--single');
       if(!catalog||!options||row.mode!=='no_public_price')item.appendChild(amount);
       if(options&&choice){const arrow=svg('arrow');arrow.classList.add('clinic-price-card__row-arrow');item.appendChild(arrow);}
-      if(row.scope_text){const caption=document.createElement('p');caption.className='clinic-price-card__caption';if(!options&&!compactPrice)caption.appendChild(svg('extent'));const scope=document.createElement('span');scope.textContent=row.scope_text;caption.appendChild(scope);item.appendChild(caption);}
+      const prose = compactPrice && !options && rows.length===1;
+      const scopeText = prose && row.card_copy ? row.card_copy.scope : row.scope_text;
+      if(prose){
+        const title=card.querySelector('.clinic-price-card__title');
+        if(title){
+          item.prepend(title);
+          if(row.mode!=='no_public_price')title.after(' — ');
+        }
+      }
+      if(scopeText&&!(catalog&&options&&compactPrice)){
+        const caption=document.createElement(prose?'span':'p');caption.className='clinic-price-card__caption';
+        if(!options&&!compactPrice)caption.appendChild(svg('extent'));
+        const scope=document.createElement('span');scope.textContent=scopeText;caption.append(scope);
+        if(prose)item.append(' ');
+        item.appendChild(caption);
+      }
       card.appendChild(item);
     }
     bubble.appendChild(card);
@@ -151,6 +166,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
       const row=rows[0];
       if (compactPrice) {
         card.classList.add('clinic-price-card--compact');
+        card.dataset.priceTenant=clientId;
         renderCompactBody(card,row);
         continue;
       }
@@ -231,7 +247,7 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
           button.append(caption);
         }
         if(displayed){
-          const amount=document.createElement('strong');
+          const amount=document.createElement(displayed.mode==='no_public_price'?'span':'strong');
           amount.className='clinic-price-card__amount';
           if(compactPrice && displayed.mode==='no_public_price')amount.classList.add('clinic-price-card__amount--description');
           amount.textContent=displayed.price_display_text;
@@ -265,7 +281,7 @@ function sentence(text) {
   return /[.!?…]$/u.test(trimmed) ? trimmed : trimmed+'.';
 }
 
-function renderCompactBody(card, row) {
+function renderPackageFields(card, row) {
   const shown=new Set([row.scope_text,...(row.includes||[]),...(row.excludes||[])]);
   for (const [key,items] of [['includes',row.includes],['excludes',row.excludes]]) {
     if (!items?.length) continue;
@@ -294,6 +310,20 @@ function renderCompactBody(card, row) {
     const note=paragraph(card,sentence(term));
     note.dataset.priceSection='conditions';
   }
+}
+
+function renderCompactBody(card, row) {
+  if(row.card_copy){
+    for(const text of row.card_copy.paragraphs){
+      const node=paragraph(card,'');
+      node.dataset.priceSection='description';
+      text.split('**').forEach((value,index)=>{
+        if(index%2){
+          const emphasis=document.createElement('strong');emphasis.textContent=value;node.append(emphasis);
+        }else node.append(value);
+      });
+    }
+  }else renderPackageFields(card,row);
   if (!row.stages?.length) return;
   const section=document.createElement('section');section.dataset.priceSection='payment';
   const heading=document.createElement('h4');
@@ -319,22 +349,23 @@ function appendCompactPart(card, part, svg) {
   if(part.price_section==='promotion'){
     let panel=card.querySelector('.clinic-price-card__promotion');
     if(!panel){panel=document.createElement('section');panel.className='clinic-price-card__promotion';card.append(panel);}
+    const line=document.createElement('span');
     const text=part.text.trim();
-    const line=paragraph(panel,'');
-    // Format only a complete short offer with an explicit benefit and terms.
-    const discount=/^Скидка (до )?(\d+(?:[.,]\d+)?%) (при .+|до \d.+)$/u.exec(text);
-    const consultation=/^Бесплатная (консультация(?: [^\n]+|[.!?])?)$/u.exec(text);
-    if (!discount && !consultation) {
-      line.textContent=text;
-      return;
-    }
-    const badge=document.createElement('strong');
-    badge.textContent=discount ? (discount[1]?'До −':'−')+discount[2] : '0 ₽';
-    const terms=discount ? discount[3] : consultation[1];
-    const caption=document.createElement('span');
-    caption.textContent=terms[0].toLocaleUpperCase('ru')+terms.slice(1);
-    line.className='clinic-price-card__promotion-row';
-    line.append(badge,' ',caption);
+    const benefit=/^(Бесплатная консультация|Скидка (?:до )?\d+(?:[.,]\d+)?%)(.*)$/su.exec(text);
+    if(benefit){
+      const strong=document.createElement('strong');
+      if(text==='Скидка до 15% при оплате в день обращения.'){
+        strong.textContent='скидка до 15%';
+        line.append('При оплате в день обращения действует ',strong,'.');
+      }else if(card.dataset.priceTenant==='demo' && text==='Бесплатная консультация до 31.12.2026.'){
+        strong.textContent='бесплатна';
+        line.append('До 31 декабря 2026 года консультация по имплантации и протезированию ',strong,'.');
+      }else{
+        strong.textContent=benefit[1];line.append(strong,benefit[2]);
+      }
+    }else line.textContent=text;
+    if(panel.childElementCount)panel.append(' ');
+    panel.append(line);
     return;
   }
   if(part.price_section==='benefits'){

@@ -89,6 +89,22 @@ def test_catalog_price_summary_uses_public_lower_bounds(prices,expected):
     assert d2_catalog_price_summary(tuple(rows))==expected
 
 
+def test_editorial_price_text_preserves_mandatory_conditions():
+    from core.d2_price_offer import build_d2_price_offer_row
+    from core.d2_published_offer_terms import build_d2_published_offer_terms
+    snapshot = load_d2_tenant_snapshot('demo', clients_root=ROOT/'clients')
+    base = next(offer for offer in snapshot.bundle.offers if offer.offer_id == 'classic.one_tooth.implantium')
+    data = base.model_dump(mode='json')
+    note = 'КТ оплачивается отдельно.'
+    data['required_conditions_metadata']['conditions'] = [dict(condition_id='ct_separate', display_text=note)]
+    offer = type(base).model_validate(data)
+    bundle = snapshot.bundle.model_copy(update={'offers': (offer,)})
+    terms = build_d2_published_offer_terms(offer=offer, source_client_id='demo')
+    row = build_d2_price_offer_row(offer, bundle=bundle, client_id='demo', terms=terms)
+    assert note in row.condition_texts
+    assert row.card_copy.paragraphs == (*base.package.card_copy.paragraphs, note)
+
+
 def test_missing_offer_services_remain_visible_without_synthetic_offer(http_env):
     data=http_env[0].get('/api/widget-catalog?client_id=nikadent').get_json()
     unpriced={s['service_id'] for s in data['services'] if s['price'] is None}

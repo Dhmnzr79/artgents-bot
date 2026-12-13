@@ -12,7 +12,6 @@
       "supporting"
     ],
     "active": true,
-    "content_ref": "diagnostics__service__tomography.md",
     "selection": {
       "mode": "direct",
       "extent": [
@@ -35,7 +34,6 @@
     "family": "aesthetics",
     "roles": [],
     "active": true,
-    "content_ref": "whitening__service__teeth_whitening.md",
     "selection": {
       "mode": "context",
       "extent": [
@@ -60,7 +58,6 @@
       "protocol"
     ],
     "active": true,
-    "content_ref": "implantation__service__classic.md",
     "selection": {
       "mode": "scope",
       "extent": [
@@ -83,7 +80,6 @@
       "protocol"
     ],
     "active": true,
-    "content_ref": "implantation__service__one_stage.md",
     "selection": {
       "mode": "context",
       "extent": [
@@ -111,7 +107,6 @@
       "protocol"
     ],
     "active": true,
-    "content_ref": "implantation__service__all_on_4.md",
     "selection": {
       "mode": "scope",
       "extent": [
@@ -135,7 +130,6 @@
       "protocol"
     ],
     "active": true,
-    "content_ref": "implantation__service__all_on_6.md",
     "selection": {
       "mode": "scope",
       "extent": [
@@ -158,7 +152,6 @@
       "supporting"
     ],
     "active": true,
-    "content_ref": "implantation__service__temporary_teeth.md",
     "selection": {
       "mode": "direct",
       "stage": [
@@ -185,7 +178,6 @@
     "family": "prosthodontics",
     "roles": [],
     "active": true,
-    "content_ref": "prosthetics__service__implant_supported_prosthetics.md",
     "selection": {
       "mode": "scope",
       "extent": [
@@ -210,7 +202,6 @@
     "family": "therapy",
     "roles": [],
     "active": true,
-    "content_ref": "treatment__service__caries.md",
     "selection": {
       "mode": "direct",
       "extent": [
@@ -231,7 +222,6 @@
     "family": "endodontics",
     "roles": [],
     "active": true,
-    "content_ref": "treatment__service__pulpitis.md",
     "selection": {
       "mode": "direct",
       "extent": [
@@ -252,7 +242,6 @@
     "family": "therapy",
     "roles": [],
     "active": true,
-    "content_ref": "treatment__service__teeth_treatment.md",
     "selection": {
       "mode": "context",
       "extent": [
@@ -274,7 +263,6 @@
     "family": "surgery",
     "roles": [],
     "active": true,
-    "content_ref": "extraction__service__tooth_extraction.md",
     "selection": {
       "mode": "direct",
       "extent": [
@@ -316,7 +304,6 @@
     "family": "periodontology",
     "roles": [],
     "active": true,
-    "content_ref": "periodontology__service__periodontitis.md",
     "selection": {
       "mode": "direct",
       "extent": [
@@ -357,7 +344,6 @@
     "family": "orthodontics",
     "roles": [],
     "active": true,
-    "content_ref": "orthodontics__service__aligners.md",
     "selection": {
       "mode": "context",
       "extent": [
@@ -378,7 +364,6 @@
     "family": "implantology",
     "roles": [],
     "active": true,
-    "content_ref": "implantation__service__bone_graft.md",
     "selection": {
       "mode": "direct",
       "extent": [
@@ -401,7 +386,6 @@
     "family": "aesthetics",
     "roles": [],
     "active": true,
-    "content_ref": "prosthetics__service__veneers.md",
     "selection": {
       "mode": "context",
       "extent": [
@@ -424,7 +408,6 @@
     "family": "prosthodontics",
     "roles": [],
     "active": true,
-    "content_ref": "prosthetics__service__zirconia_crowns.md",
     "selection": {
       "mode": "scope",
       "extent": [
@@ -449,7 +432,6 @@
     "family": "prosthodontics",
     "roles": [],
     "active": true,
-    "content_ref": "prosthetics__service__clasp_dentures.md",
     "selection": {
       "mode": "scope",
       "extent": [
@@ -476,7 +458,6 @@
     "family": "implantology",
     "roles": [],
     "active": true,
-    "content_ref": "implantation__service__sinus_lift.md",
     "selection": {
       "mode": "context",
       "jaw": [
@@ -519,7 +500,6 @@
       "advanced_protocol"
     ],
     "active": true,
-    "content_ref": "implantation__service__zygomatic_implants.md",
     "selection": {
       "mode": "context",
       "extent": [
@@ -546,7 +526,6 @@
       "advanced_protocol"
     ],
     "active": true,
-    "content_ref": "implantation__service__pterygoid_implants.md",
     "selection": {
       "mode": "context",
       "extent": [
@@ -580,7 +559,6 @@
     "family": "prosthodontics",
     "roles": [],
     "active": true,
-    "content_ref": "prosthetics__service__removable_dentures.md",
     "selection": {
       "mode": "scope",
       "extent": [

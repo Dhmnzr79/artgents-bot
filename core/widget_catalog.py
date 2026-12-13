@@ -28,12 +28,15 @@ def build_widget_catalog(snapshot, *, as_of: date):
     for section in nav.sections:
         for service_id in section.service_ids:
             service = bundle.services[service_id]
-            doc = documents.get(service.content_ref)
-            if doc is None or doc.source_client_id != client_id or service_id not in doc.allowed_service_ids:
-                raise ValueError('widget_catalog_content_unavailable')
-            summary = next((s.display_text for s in doc.sections if s.section_ref == 'korotko'), doc.display_text)
-            # Skip only the section heading; descriptions remain authored MD.
-            description = '\n'.join(line for line in summary.splitlines() if not line.startswith('#')).strip()
+            description_fields = {}
+            if client_id != "demo":
+                doc = documents.get(service.content_ref)
+                if doc is None or doc.source_client_id != client_id or service_id not in doc.allowed_service_ids:
+                    raise ValueError('widget_catalog_content_unavailable')
+                summary = next((s.display_text for s in doc.sections if s.section_ref == 'korotko'), doc.display_text)
+                # Skip only the section heading; descriptions remain authored MD.
+                description = '\n'.join(line for line in summary.splitlines() if not line.startswith('#')).strip()
+                description_fields["description"] = description
             offers = [offer for offer in bundle.offers if offer.active and offer.service_id == service_id
                 and (offer.option_id is None or any(o.option_id == offer.option_id and o.active is not False for o in service.options))]
             offers.sort(key=lambda offer: (
@@ -59,7 +62,7 @@ def build_widget_catalog(snapshot, *, as_of: date):
                     parts.append(dict(kind='text',text=block.explanation_text,price_owned=True,price_section='conditions'))
                 details[row.offer_id] = {'price':price_block((row,),'detail'),'parts':parts}
             services.append(dict(service_id=service_id,section_id=section.section_id,name=service.name,
-                aliases=service.aliases,description=description,subtitle=nav.service_subtitles[service_id],
+                aliases=service.aliases,**description_fields,subtitle=nav.service_subtitles[service_id],
                 price_summary_text=d2_catalog_price_summary(rows),
                 offer_groups=[group.model_dump(mode='json') for group in nav.offer_groups.get(service_id,())],
                 price=price_block(rows,'detail' if len(rows)==1 else 'options') if rows else None,

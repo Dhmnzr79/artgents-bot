@@ -111,14 +111,14 @@ def test_real_fullcontext_prompt_contains_every_snapshot_document() -> None:
     ))
 
     assert "=== APPROVED_MD_CORPUS ===" in system["content"]
-    assert "topic_id: canonical direction ID" in system["content"]
-    assert "a document subtopic, section, filename, or action label is not a topic_id" in system["content"]
+    raw_directions = system["content"].split("=== D2_DIRECTION_PRICES ===\n", 1)[1].splitlines()[0]
+    assert [row["topic_id"] for row in json.loads(raw_directions)] == [
+        item.topic_id for item in build_d2_model_view(tenant).direction_prices
+    ]
     for path, raw in tenant.files:
-        if path.startswith("md/"):
-            content_ref = path.removeprefix("md/")
-            body = raw.decode("utf-8").rstrip("\n")
-            assert f"---BEGIN APPROVED MD:{content_ref}---" in system["content"]
-            assert body in system["content"]
+        if path.startswith("md/knowledge/"):
+            assert raw.decode("utf8").replace("\r\n", "\n").strip() in system["content"]
+    assert "---BEGIN APPROVED MD:" not in system["content"]
     assert "=== D2_SESSION_CONTEXT ===" in user["content"]
     assert "=== D2_SELECTED_UI_REF ===\nnull" in user["content"]
     assert "Расскажите о лечении." in user["content"]

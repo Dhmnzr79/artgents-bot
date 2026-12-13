@@ -303,7 +303,7 @@ def resolve_materialized_response(
 
 
 def resolve_d2_operations(
-    operations, sources, *, as_of,
+    operations, sources, *, as_of, service_topics=None,
     common_route_content_lookup=False,
     exact_contact_blocks=(), exact_policy_blocks=(),
     exact_contact_button=None, exact_canonical_contact=None,
@@ -318,13 +318,12 @@ def resolve_d2_operations(
     client_id = sources.material_authority.source_client_id
     if client_id != sources.session_key.client_id:
         raise MaterializationOwnershipError("materialization_client_mismatch")
-    # This projection uses captured MD metadata, including an authoritative
-    # empty map. D2 never infers service membership from document filenames.
-    service_topics = {
-        service_id: sources.d2_content_topics_by_ref[service.content_ref]
-        for service_id, service in sources.material_authority.bundle.services.items()
-        if service.content_ref in sources.d2_content_topics_by_ref
-    }
+    if service_topics is None:
+        service_topics = {
+            service_id: sources.d2_content_topics_by_ref[service.content_ref]
+            for service_id, service in sources.material_authority.bundle.services.items()
+            if service.content_ref in sources.d2_content_topics_by_ref
+        }
     price_parts = tuple(item for item in operations if item.kind == "price")
     content_parts = tuple(item for item in operations if item.kind == "content")
     detail_parts = tuple(item for item in operations if item.kind == "price_detail")

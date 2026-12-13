@@ -6,7 +6,6 @@
     "text_fact": "Клиника подготовит документы об оплате лечения для налогового вычета. Право на вычет и его размер зависят от ситуации пациента. Возврат всей суммы не гарантирован.",
     "render_mode": "strict",
     "active": true,
-    "detail_ref": "clinic__info__payment_terms.md#korotko",
     "allowed_service_ids": [
       "aligners",
       "all_on_4",
@@ -41,7 +40,6 @@
     "microfact_text": "Рассрочка до 12 месяцев, оформление на консультации.",
     "render_mode": "strict",
     "active": true,
-    "detail_ref": "clinic__info__payment_terms.md#korotko",
     "allowed_service_ids": [
       "classic",
       "one_stage",
@@ -91,7 +89,6 @@
     "microfact_text": "Бесплатная консультация до 31.12.2026.",
     "render_mode": "natural",
     "active": true,
-    "detail_ref": "clinic__info__promo__free_implant_consult.md#korotko",
     "allowed_service_ids": [
       "classic",
       "one_stage",
@@ -137,8 +134,7 @@
         "implantation"
       ],
       "canonical_text_is_scope_qualified": true
-    },
-    "detail_ref": "clinic__info__warranty.md#korotko"
+    }
   },
   "implant_same_day_discount": {
     "id": "implant_same_day_discount",
@@ -148,7 +144,6 @@
     "microfact_text": "Скидка до 15% при оплате в день обращения.",
     "render_mode": "strict",
     "active": true,
-    "detail_ref": "clinic__info__promo__implant_same_day_discount.md#korotko",
     "allowed_service_ids": [
       "classic",
       "one_stage",
@@ -172,7 +167,6 @@
     "microfact_text": "Скидка 10% до 30.11.2026.",
     "render_mode": "strict",
     "active": true,
-    "detail_ref": "clinic__info__promo__professional_whitening_discount.md#korotko",
     "allowed_service_ids": [
       "professional_whitening"
     ],
@@ -187,7 +181,6 @@
     "microfact_text": "Оплата по этапам лечения.",
     "render_mode": "strict",
     "active": true,
-    "detail_ref": "clinic__info__payment_terms.md#korotko",
     "allowed_service_ids": [
       "classic",
       "one_stage",
@@ -214,7 +207,6 @@
     "microfact_text": "Стоимость фиксируется в договоре.",
     "render_mode": "strict",
     "active": true,
-    "detail_ref": "clinic__info__payment_terms.md#korotko",
     "allowed_service_ids": [
       "aligners",
       "all_on_4",

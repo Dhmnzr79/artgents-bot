@@ -30,6 +30,7 @@ def test_catalog_actual_endpoint_is_read_only_and_complete(http_env,monkeypatch,
     data=response.get_json()
     assert data['client_id']==tenant and len(data['catalog_version'])==64
     assert len(data['sections'])==sections and len(data['services'])==count
+    assert all(('description' in item) == (tenant != 'demo') for item in data['services'])
     assert not db.exists()
     refs=[s for section in data['sections'] for s in section['service_ids']]
     assert len(refs)==len(set(refs))==count

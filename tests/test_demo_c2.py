@@ -9,7 +9,7 @@ import pytest
 
 from contracts.response_plan import D2_OPERATION_FAILURE_TEXT, D2_PRICE_DEFERRAL_TEXT
 from core import d2_http_adapter as adapter
-from core.demo_c2 import DemoC2Provider, MODEL, V2, _catalogs, parse
+from core.demo_c2 import DemoC2Provider, MODEL, _catalogs, parse
 from local_demo_c2 import limited_transport
 from tests.test_d2_http_contract import FakeProvider, http_env, post, post_sse, sse_events
 
@@ -59,10 +59,10 @@ def test_full_context_replay_and_navigation(demo):
     assert request == dict(model=MODEL, temperature=0, reasoning_effort="none", stream=False,
                            max_tokens=1024, messages=request["messages"])
     system, user = request["messages"]
-    corpus = V2.read_text("utf8")
-    assert sha256(corpus.encode()).hexdigest() == "1a79fc1ad8a01f4a25e5736845ce24e69663fabacadb7a0ad17f65e264121b27"
     prompt = system["content"]
-    assert corpus in prompt and "APRF" in prompt and "D2_META" not in prompt
+    corpus = prompt.split("=== APPROVED_MD_CORPUS ===\n", 1)[1].rsplit("\n\nСегодня ", 1)[0]
+    assert sha256(corpus.encode()).hexdigest() == "47d30a5a5e31299d2c90d980da7caf2dbade95b3f09af0ea4fc8a81c570c17e3"
+    assert "APRF" in prompt and "D2_META" not in prompt
     groups = json.loads(prompt.split("=== Коммерческие условия по группам услуг ===\n")[1].splitlines()[0])
     facts = {f["fact_id"]: f for g in groups for f in g["facts"]}
     expired = facts["professional_whitening_discount"]

@@ -884,7 +884,7 @@ def _run_reserved_d2_dialogue_turn(
         return parse_d2_text_reply(raw, active_service_ids=view.active_service_catalog.active_service_ids)
 
     response = resolve_d2_operations(
-        tuple(operations), sources, as_of=now.date(),
+        tuple(operations), sources, as_of=now.date(), service_topics=tenant.service_topics,
         complete_price=complete_price if price_reply is not None else None,
         source_claims=getattr(result, "source_claims", None),
         common_route_content_lookup=bool(operations) and all(isinstance(p, ExplanationOperation) for p in operations),

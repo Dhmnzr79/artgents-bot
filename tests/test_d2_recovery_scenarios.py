@@ -306,41 +306,33 @@ def test_c02_live_price_survives_prose_money_violation(tmp_path: Path) -> None:
     assert resolved.d2_result_status == "complete"
 
 
-def test_optional_secondary_ui_failure_keeps_verified_price(tmp_path: Path) -> None:
+def test_optional_secondary_ui_failure_keeps_verified_price(tmp_path: Path, monkeypatch) -> None:
     """D2-065 / D2-083: broken optional UI must not hide a verified price."""
     clients = _clients(tmp_path)
     (clients / "demo" / "video_catalog.yaml").write_text("videos: {}\n", encoding="utf-8")
-    warranty = clients / "demo" / "md" / "clinic__info__warranty.md"
-    body = warranty.read_text(encoding="utf-8")
-    body = body.replace("cta_key: booking\ncta_action: lead\n", "")
-    body = body.replace(
-        "suggest_h3:\n  - chto-delat-esli-voznikla-problema\n",
-        "suggest_h3: []\n",
-    )
-    warranty.write_text(body, encoding="utf-8")
+    # No article UI is available. The C2 prose and price must survive together.
+    from core.demo_c2 import parse
+    monkeypatch.setattr(RawFakeProvider, "local_c2", True, raising=False)
 
-    outcome, _, _, _ = _run(
-        tmp_path,
-        _raw(
-            _price_part(request_id="r1", service_id="veneers", topic_id="prosthetics"),
-            _content_part(
-                request_id="r2",
-                content_ref="clinic__info__warranty.md",
-                service_id=None,
-                topic_id="clinic",
-                text=WARRANTY_LIVE,
-            ),
-        ),
+    def generate(self, request):
+        self.inputs.append(request)
+        return parse(self.raw, request)
+
+    monkeypatch.setattr(RawFakeProvider, "generate", generate)
+    text = "Условия гарантии закреплены в договоре."
+    outcome, _, provider, _ = _run(
+        tmp_path, json.dumps({"text": text, "price": [{"service": "veneers"}]}),
         message="Цена виниров и гарантия без secondary UI",
         key=SessionKey(client_id="demo", sid="rec-optional-ui"),
         clients=clients,
     )
+    assert len(provider.inputs) == 1
 
     resolved = outcome.response.resolved
     ui = outcome.response.ui_projection
     assert resolved.d2_request_parts[0].status == "answered"
     assert resolved.d2_price_block is not None
-    assert WARRANTY_LIVE in outcome.response.rendered_text
+    assert text in outcome.response.rendered_text
     assert ui.video is None
     assert ui.quick_replies == ()
     # Allowed general CTA may remain; auto lead must not start.

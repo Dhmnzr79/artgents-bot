@@ -141,3 +141,38 @@ def test_legacy_policy_edits_preserve_price_replay_and_next_turn(http_env, trans
     assert fake.inputs[1].model_view == view
     assert fake.inputs[1].context.ordinary.discussion_scope.service_id == "classic"
     assert fake.inputs[1].context.ordinary.d2_shown_price_offer_refs
+
+
+def test_demo_knowledge_is_captured_and_versioned(tmp_path):
+    root = _copy_demo(tmp_path)
+    snapshot = load_d2_tenant_snapshot("demo", clients_root=root)
+    before = build_d2_model_view(snapshot)
+    path = root / "demo/md/knowledge/09-all-on.md"
+    path.write_text(path.read_text("utf8") + "\nПроверочный факт.\n", encoding="utf8")
+    assert build_d2_model_view(snapshot).approved_md_corpus == before.approved_md_corpus
+    after = load_d2_tenant_snapshot("demo", clients_root=root)
+    assert after.fingerprint != snapshot.fingerprint
+    assert build_d2_model_view(after).approved_md_corpus.count("Проверочный факт.") == 1
+    assert all(not service.content_ref for service in after.bundle.services.values())
+    assert all(not fact.detail_ref for fact in after.bundle.facts.values())
+    assert all(not part.content_ref.startswith("09-") for part in after.content)
+    path.unlink()
+    with pytest.raises(D2TenantSnapshotError, match="knowledge_order_invalid"):
+        build_d2_model_view(load_d2_tenant_snapshot("demo", clients_root=root))
+
+
+@pytest.mark.parametrize("damage", ["missing", "duplicate", "foreign"])
+def test_demo_topic_coverage_rejects_bad_pack(tmp_path, damage):
+    import json
+    root = _copy_demo(tmp_path)
+    path = root / "demo/target_response/service_topics.json"
+    groups = json.loads(path.read_text("utf8"))
+    if damage == "missing":
+        groups["implantation"].remove("classic")
+    elif damage == "duplicate":
+        groups["treatment"].append("classic")
+    else:
+        groups["clinic"].append("foreign_service")
+    path.write_text(json.dumps(groups), encoding="utf8")
+    with pytest.raises(D2TenantSnapshotError, match="service_topic"):
+        load_d2_tenant_snapshot("demo", clients_root=root)

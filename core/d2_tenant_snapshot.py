@@ -140,6 +140,24 @@ def _split_markdown(text: str) -> tuple[dict[str, object], str, tuple[D2Authored
     return metadata, clean, tuple(sections), tuple(diagnostics)
 
 
+def service_topic_groups(files: tuple[tuple[str, bytes], ...]) -> dict[str, list[str]]:
+    """Topic membership is independent of the smaller published price overviews."""
+    raw = dict(files).get("target_response/service_topics.json")
+    if raw is None:
+        raise D2TenantSnapshotError("service_topics_missing")
+    try:
+        groups = json.loads(raw)
+    except (ValueError, UnicodeError) as exc:
+        raise D2TenantSnapshotError("service_topics_invalid") from exc
+    if not isinstance(groups, dict) or not groups or any(
+        not topic or topic != topic.strip() or not isinstance(ids, list)
+        or not all(isinstance(sid, str) for sid in ids)
+        for topic, ids in groups.items()
+    ):
+        raise D2TenantSnapshotError("service_topics_invalid")
+    return groups
+
+
 def load_d2_tenant_snapshot(client_id: str, *, clients_root: Path) -> D2TenantSnapshot:
     client_root = _safe_client_root(clients_root, client_id)
     first = _read_set(client_root)
@@ -156,7 +174,7 @@ def load_d2_tenant_snapshot(client_id: str, *, clients_root: Path) -> D2TenantSn
     parsed_content: list[tuple[str, dict[str, object], str, tuple[D2AuthoredContentSection, ...]]] = []
     diagnostics: list[str] = []
     for path, data in first:
-        if not path.startswith("md/"):
+        if not path.startswith("md/") or (client_id == "demo" and path.startswith("md/knowledge/")):
             continue
         metadata, body, sections, notes = _split_markdown(data.decode("utf-8"))
         diagnostics.extend(f"{path}:{note}" for note in notes)
@@ -165,11 +183,22 @@ def load_d2_tenant_snapshot(client_id: str, *, clients_root: Path) -> D2TenantSn
         ref = Path(path).name
         parsed_content.append((ref, metadata, body, sections))
     metadata_by_ref = {ref: metadata for ref, metadata, _, _ in parsed_content}
-    service_topics = {
-        service_id: metadata_by_ref[service.content_ref]["topic"]
-        for service_id, service in bundle.services.items()
-        if isinstance(metadata_by_ref.get(service.content_ref, {}).get("topic"), str)
-    }
+    if client_id == "demo":
+        groups = service_topic_groups(first)
+        service_topics = {}
+        for topic, ids in groups.items():
+            for service_id in ids:
+                if service_id in service_topics:
+                    raise D2TenantSnapshotError("duplicate_service_topic")
+                service_topics[service_id] = topic
+        if set(service_topics) != {sid for sid, service in bundle.services.items() if service.active}:
+            raise D2TenantSnapshotError("service_topic_coverage_invalid")
+    else:
+        service_topics = {
+            service_id: metadata_by_ref[service.content_ref]["topic"]
+            for service_id, service in bundle.services.items()
+            if isinstance(metadata_by_ref.get(service.content_ref, {}).get("topic"), str)
+        }
     content: list[D2AuthoredContentAuthority] = []
     for ref, metadata, body, sections in parsed_content:
         direct = tuple(sorted(service_id for service_id, service in bundle.services.items() if service.content_ref == ref))
@@ -274,7 +303,24 @@ def validate_d2_authored_content_refs(snapshot: D2TenantSnapshot) -> tuple[str, 
 
 
 def _approved_md_corpus(snapshot: D2TenantSnapshot) -> str:
-    """Return every captured MD file verbatim, with stable document boundaries."""
+    """Use only the captured, ordered knowledge sections for Demo."""
+    if snapshot.client_id == "demo":
+        parts = []
+        for path, raw in snapshot.files:
+            if not path.startswith("md/knowledge/"):
+                continue
+            if not re.fullmatch(r"md/knowledge/[0-9]+-[^/]+\.md", path):
+                raise D2TenantSnapshotError("knowledge_filename_invalid")
+            index = int(Path(path).name.split("-", 1)[0])
+            if index != len(parts) + 1:
+                raise D2TenantSnapshotError("knowledge_order_invalid")
+            body = raw.decode("utf-8").replace("\r\n", "\n").strip()
+            if not body:
+                raise D2TenantSnapshotError("fullcontext_document_empty")
+            parts.append(body)
+        if not parts:
+            raise D2TenantSnapshotError("fullcontext_corpus_empty")
+        return "\n\n".join(parts)
     documents: list[str] = []
     for path, raw in snapshot.files:
         if not path.startswith("md/"):

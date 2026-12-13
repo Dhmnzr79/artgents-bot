@@ -47,7 +47,7 @@ from contracts.response_plan_materialization import (
     ResponsePlanMaterializationSources,
 )
 from contracts.response_plan_post_composer import PostComposerMaterialAuthority, ResponseSituationDelta
-from core.d2_tenant_snapshot import build_d2_bundle, build_d2_model_view
+from core.d2_tenant_snapshot import build_d2_bundle, build_d2_model_view, service_topic_groups
 from core.one_call_envelope_protocol import production_envelope_template
 from core.clinic_contact_policies import (
     format_manual_contact_phone_suffix,
@@ -106,6 +106,9 @@ def d2_canonical_topic_ids(
 ) -> tuple[str, ...]:
     """Canonical directions from captured tenant data, never MD subtopics."""
     topics = dict.fromkeys(item.topic_id for item in model_view.direction_prices)
+    if snapshot.client_id == "demo":
+        topics.update(dict.fromkeys(service_topic_groups(snapshot.files)))
+        return tuple(topics)
     for content in snapshot.content:
         topic = _frontmatter(snapshot, content.content_ref).get("topic")
         if isinstance(topic, str) and topic and topic == topic.strip():
@@ -256,9 +259,9 @@ def build_d2_snapshot_sources(
         )
     videos = (_yaml_file(snapshot, "video_catalog.yaml").get("videos") or {})
     ui_rows: list[D2SourceUiAuthority] = []
-    direction_map: dict[str, list[str]] = {}
+    direction_map = service_topic_groups(snapshot.files) if snapshot.client_id == "demo" else {}
     content_topics_by_ref: dict[str, str] = {}
-    for content in snapshot.content:
+    for content in (() if snapshot.client_id == "demo" else snapshot.content):
         meta = _frontmatter(snapshot, content.content_ref)
         topic = meta.get("topic")
         if isinstance(topic, str) and topic and topic == topic.strip():
@@ -481,7 +484,7 @@ def resolve_d2_clarify_service_topic(
     topics: set[str] = set()
     for service_id in service_options:
         service = snapshot.bundle.services.get(service_id)
-        if service is None or not service.active or not service.content_ref:
+        if service is None or not service.active:
             return None
         topic = snapshot.service_topics.get(service_id)
         if not isinstance(topic, str) or not topic.strip():

@@ -210,6 +210,11 @@ def test_tenants_do_not_share_commercial_packages(tmp_path: Path) -> None:
     root = _copy_named(tmp_path, "clinic_a")
     shutil.copytree(Path("clients") / "demo", root / "clinic_b")
     for tenant in ("clinic_a", "clinic_b"):
+        # Synthetic clients have no Demo page-to-topic bindings.
+        widget = root / tenant / "widget_config.json"
+        config = json.loads(widget.read_text(encoding="utf-8"))
+        config.pop("pageMenus", None)
+        widget.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
         nav = root / tenant / "target_response" / "widget_catalog.json"
         data = json.loads(nav.read_text(encoding="utf-8"))
         data["client_id"] = tenant

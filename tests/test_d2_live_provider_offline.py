@@ -66,12 +66,10 @@ def test_prompt_contains_the_complete_tenant_fullcontext_corpus_and_policies() -
     assert "DOCUMENT_INDEX" not in prompt
     assert "APPROVED_MD_CORPUS" in prompt and "content_ref" in prompt
     snapshot = load_d2_tenant_snapshot("demo", clients_root=Path("clients"))
-    markdown_files = tuple((path, raw) for path, raw in snapshot.files if path.startswith("md/"))
-    assert prompt.count("---BEGIN APPROVED MD:") == len(markdown_files)
-    for path, raw in markdown_files:
-        ref = path.removeprefix("md/")
-        assert f"---BEGIN APPROVED MD:{ref}---" in prompt
-        assert raw.decode("utf-8").rstrip("\n") in prompt
+    sections = [raw.decode("utf8").replace("\r\n", "\n").strip()
+                for path, raw in snapshot.files if path.startswith("md/knowledge/")]
+    assert sections and prompt.split("=== APPROVED_MD_CORPUS ===\n")[1] == "\n\n".join(sections)
+    assert "---BEGIN APPROVED MD:" not in prompt
     assert "=== CLINIC_BUSINESS_POLICIES ===" in prompt
     assert '"policy_id":"no_oms"' in prompt
     assert '"client_id":"demo"' in prompt

@@ -1,4 +1,5 @@
-"""One MD primary-topic owner and one typed absent-brand policy source."""
+"""One catalog primary-topic owner and one typed absent-brand policy source."""
+import json
 from datetime import date
 from pathlib import Path
 
@@ -15,10 +16,18 @@ from core.d2_tenant_snapshot import load_d2_tenant_snapshot, build_d2_model_view
 from core.response_plan_authored_alternative_policy import unambiguous_topic_for_service_ids
 from core.response_plan_fact_policy import evaluate_requested_fact_display
 from core.response_plan_fact_projection import project_commercial_fact_candidate
-from tests.d2_ci_http import FakeProvider, http_env, raw, send
+from tests.d2_ci_http import FakeProvider, http_env, send
 
 OSSTEM = ('Osstem в ассортименте нет. Работаем с Implantium, Impro и Nobel Biocare — могу рассказать '
           'про отличия систем и ориентиры по стоимости «под ключ».')
+
+
+class C2Fake(FakeProvider):
+    local_c2 = True
+
+    def generate(self, request):
+        from core.demo_c2 import parse
+        return parse(super().generate(request), request)
 
 
 def forbid_filename(*args, **kwargs):
@@ -39,7 +48,9 @@ def test_demo_links_and_price_overview_remain_distinct():
                                            brand_id='osstem').rendered_text == OSSTEM
     policies = yaml.safe_load(dict(snapshot.files)['clinic_policies.yaml'])
     assert not any('osstem' in row.get('match_keywords', []) for row in policies['service_alternatives'])
-    assert OSSTEM in view.clinic_policy_catalog_json
+    assert json.loads(view.clinic_policy_catalog_json)["brand_policies"] == [
+        {"brand_id": "osstem", "text_ref": "clinic__info__policies.md#brendy"}
+    ]
 
 
 @pytest.mark.parametrize('topics', [{}, {'classic': 'clinic'}])
@@ -61,14 +72,16 @@ def test_empty_or_different_authoritative_index_never_reads_filename(monkeypatch
 
 
 @pytest.mark.parametrize('transport', ['json', 'sse'])
-def test_real_d2_fact_cta_context_follow_md_not_filename(http_env, monkeypatch, transport):
+def test_real_d2_fact_cta_context_follow_catalog_not_filename(http_env, monkeypatch, transport):
     client, db, use, tmp = http_env
     root = tmp/'clients'
     original = load_d2_tenant_snapshot('demo', clients_root=root)
-    # All warranty services now deliberately disagree with their filenames.
-    for service_id in original.bundle.facts['implant_warranty'].allowed_service_ids:
-        path = root/'demo/md'/original.bundle.services[service_id].content_ref
-        path.write_text(path.read_text(encoding='utf-8').replace('topic: implantation\n', 'topic: clinic\n', 1), encoding='utf-8')
+    path = root / "demo/target_response/service_topics.json"
+    groups = json.loads(path.read_text(encoding="utf8"))
+    for service_id in original.bundle.facts["implant_warranty"].allowed_service_ids:
+        groups["implantation"].remove(service_id)
+        groups["clinic"].append(service_id)
+    path.write_text(json.dumps(groups), encoding="utf8")
     import core.response_plan_authored_alternative_policy as alternative
     import core.response_plan_fact_policy as policy
     monkeypatch.setattr(alternative, 'parse_service_catalog_content_topic', forbid_filename)
@@ -79,36 +92,38 @@ def test_real_d2_fact_cta_context_follow_md_not_filename(http_env, monkeypatch, 
     button = resolve_d2_lead_cta_button(snapshot, as_of=date(2026, 10, 10),
                                       prefer_free_consult=True, service_id='classic')
     assert button is None or button.button_id != 'free_consult'
-    fake = use(FakeProvider(raw({'kind':'commercial_fact', 'request_id':'r1',
-                               'target':{'type':'service', 'id':'classic'}, 'fact_ids':['implant_warranty']})))
-    args = dict(sid='links', request_id='warranty', q='Какая гарантия на классическую имплантацию?')
-    body = send(client, transport, **args)
     from core.d2_dialogue_store import D2DialogueStore
-    with D2DialogueStore(db) as store:
-        result = store.read_latest_completion(SessionKey(client_id='demo', sid='links')).response.resolved
-    assert result.finalized_commercial_ids.requested_fact_ids == ('implant_warranty',)
-    assert original.bundle.facts['implant_warranty'].text_fact in body['answer']
+
+    # C2 explains warranty in prose. Price identity and its topic come from code.
+    fact = snapshot.bundle.facts["implant_warranty"]
+    projection = project_commercial_fact_candidate(snapshot.bundle, fact, source_client_id="demo",
+        allowed_roles=("requested_fact",), service_topics=snapshot.service_topics)
+    assert not projection.requires_implant_scope
+    fake = use(C2Fake(json.dumps({"text": "Гарантия на работу врача указана в договоре.",
+                                  "price": [{"service": "classic", "brand": "implantium"}]})))
+    args = dict(sid="links", request_id="warranty", q="Цена и гарантия на классическую имплантацию?")
+    body = send(client, transport, **args)
+    assert "Гарантия на работу врача" in body["answer"] and "₽" in body["answer"]
     assert send(client, transport, **args) == body
     assert len(fake.inputs) == 1
-    fake.raw = raw({'kind':'contact', 'request_id':'r1', 'contact_fields':['contact_address']})
-    send(client, transport, sid='links', request_id='next', q='Где вы находитесь?')
-    # 2B retains the explicitly scoped completed commercial subject.
-    assert fake.inputs[-1].context.ordinary.discussion_scope.service_id == 'classic'
-    fake.raw = raw({'kind':'doctors', 'request_id':'r1', 'target':{'type':'service','id':'classic'}})
-    send(client, transport, sid='links', request_id='doctors', q='Кто проводит классическую имплантацию?')
     with D2DialogueStore(db) as store:
-        doctor_result = store.read_latest_completion(SessionKey(client_id='demo', sid='links')).response.resolved
-    assert doctor_result.d2_request_parts[0].topic_id == 'clinic'
-    fake.raw = raw({'kind':'contact', 'request_id':'r1', 'contact_fields':['contact_address']})
-    send(client, transport, sid='links', request_id='after-doctors', q='Где вы находитесь?')
-    assert fake.inputs[-1].context.ordinary.discussion_scope.service_id == 'classic'
+        result = store.read_latest_completion(SessionKey(client_id="demo", sid="links")).response.resolved
+    part = next(p for p in result.d2_request_parts if p.kind == "price")
+    assert part.service_id == "classic" and part.topic_id == "clinic"
+    fake.raw = json.dumps({"text": "Операцию проводит хирург."})
+    send(client, transport, sid="links", request_id="next", q="Кто проводит операцию?")
+    history = fake.inputs[-1].context.ordinary
+    assert history.discussion_scope is None  # Mixed answers have no single subject.
+    assert history.d2_shown_price_offer_refs == ()
+    pair, = history.dialogue_pairs
+    assert [offer.service_id for offer in pair.offers] == ["classic"]
+    assert part in pair.parts
 
 
 @pytest.mark.parametrize('transport', ['json', 'sse'])
 def test_absent_brand_uses_single_typed_policy_and_replay(http_env, transport):
     client, db, use, tmp = http_env
-    fake = use(FakeProvider(raw({'kind':'price', 'request_id':'r1',
-                               'target':{'type':'service', 'id':'classic'}, 'brand_id':'osstem'})))
+    fake = use(C2Fake(json.dumps({"text": "", "price": [{"service": "classic", "brand": "osstem"}]})))
     args = dict(sid='osstem', request_id='brand', q='Сколько стоит имплантация Osstem?')
     body = send(client, transport, **args)
     assert OSSTEM in body['answer']

@@ -869,10 +869,13 @@ export function mountWidget(root, config, { pagePath } = {}) {
   const bookingPanel=root.querySelector('[data-clinic-booking-panel]');
   const bookingRoot=root.querySelector('[data-clinic-booking]');
   let preparedCatalogQuestion='';
-  function openCatalogQuestion(serviceName){
+  function openCatalogQuestion(serviceName,offerInfo){
+    prepareCatalogDraft(`По услуге «${serviceName}»${offerInfo?' ('+offerInfo+')':''}: `);
+  }
+  function prepareCatalogDraft(text){
     switchTab('assistant');
     if(!input.value.trim()||input.value===preparedCatalogQuestion){
-      preparedCatalogQuestion=`По услуге «${serviceName}»: `;
+      preparedCatalogQuestion=text;
       input.value=preparedCatalogQuestion;
     }
     autoResizeTextarea(input);
@@ -880,7 +883,7 @@ export function mountWidget(root, config, { pagePath } = {}) {
     input.focus({preventScroll:true});
     input.setSelectionRange(input.value.length,input.value.length);
   }
-  const catalog=mountCatalog(root.querySelector('[data-clinic-catalog]'),{apiBase,clientId,compactPrice:isAura,onApply:(selection,mount)=>booking.open(selection,mount),onAsk:openCatalogQuestion});
+  const catalog=mountCatalog(root.querySelector('[data-clinic-catalog]'),{apiBase,clientId,compactPrice:isAura,onApply:(selection,mount)=>booking.open(selection,mount),onAsk:openCatalogQuestion,onSearchAsk:prepareCatalogDraft});
   const booking=createBookingForm({apiBase,clientId,getSid:()=>{let sid=getSid();if(!sid){sid=crypto.randomUUID();setSid(sid);}return sid;},getCatalog:()=>catalog.getData(),onEvent:trackWidget});
   let activeTab='assistant';
   const tabScroll={assistant:0,catalog:0,booking:0};
@@ -2012,15 +2015,21 @@ export function mountWidget(root, config, { pagePath } = {}) {
         const promo = document.createElement("button");
         promo.type = "button";
         promo.className = "clinic-shell__welcome-promo";
-        const icon=createWidgetIcon('promotion',isAura ? 'clinic-msg__link-icon' : 'clinic-shell__promo-icon');
         const copy = document.createElement("span");
         const title = document.createElement("strong");
-        title.textContent = promotion.title;
+        if (isAura) {
+          const lead = promotion.title.match(/^\S+(?:\s+\d[\d.,]*%)?/u)?.[0] || '';
+          const accent = document.createElement('span');
+          accent.textContent = lead;
+          title.append(accent, promotion.title.slice(lead.length));
+        } else {
+          title.textContent = promotion.title;
+          promo.append(createWidgetIcon('promotion', 'clinic-shell__promo-icon'));
+        }
         const subtitle = document.createElement("small");
         subtitle.textContent = promotion.subtitle;
         copy.append(title, subtitle);
-        promo.append(icon, copy);
-        if (!isAura) promo.append(createWidgetIcon('arrow','clinic-msg__link-chevron'));
+        promo.append(copy, createWidgetIcon('arrow','clinic-msg__link-chevron'));
         promo.addEventListener("click", () => {
           if (state.pending || state.retryBody) return;
           transitionFromWelcome(() => {

@@ -102,14 +102,14 @@ def test_three_tabs_private_shared_form_and_page_remount(http_env,monkeypatch,tm
   for(const row of await catalogPanel.locator('.clinic-catalog__service').all()){
     const name=await row.locator('strong').innerText();
     const service=fixtures.catalog.services.find(service=>service.name===name);
-    if(!service||await row.locator('small').innerText()!==service.subtitle)throw new Error('Authored service subtitle missing');
+    if(!service||(fixtures.config.design==='aura'?await row.locator('small').count():await row.locator('small').innerText()!==service.subtitle))throw new Error('Authored service subtitle missing');
   }
   await auditLayout('service list');
   // Search still covers the full clinic after choosing a section.
   await catalogPanel.getByRole('searchbox').fill(fixtures.service.name);
   const result=catalogPanel.locator('.clinic-catalog__row').filter({hasText:fixtures.service.name});
   if(await result.count()!==1)throw new Error('Global search missed exact service');
-  if(await result.locator('small').innerText()!==fixtures.service.subtitle)throw new Error('Search replaced authored subtitle');
+  if(fixtures.config.design==='aura'?await result.locator('small').count():await result.locator('small').innerText()!==fixtures.service.subtitle)throw new Error('Search replaced authored subtitle');
   await result.click();
   const options=catalogPanel.locator('.clinic-price-card__overview-row');
   if(await options.count()!==fixtures.service.price.rows.length)throw new Error('Missing service options');
@@ -131,7 +131,7 @@ def test_three_tabs_private_shared_form_and_page_remount(http_env,monkeypatch,tm
   const booking=page.locator('[data-clinic-booking-panel]');
   await booking.getByLabel('Как к вам обращаться').waitFor();
   if(await booking.getByLabel('Как к вам обращаться').inputValue()!=='Анна Проверка')throw new Error('Name draft lost');
-  if(await booking.getByLabel('Телефон',{exact:true}).inputValue()!=='+79991234567')throw new Error('Phone draft lost');
+  if(await booking.getByLabel('Телефон',{exact:true}).inputValue()!=='+7 (999) 123-45-67')throw new Error('Phone draft lost');
   if(!(await booking.locator('.clinic-booking__subject').innerText()).includes(fixtures.service.name))throw new Error('Exact service lost');
   if(await booking.locator('select').count())throw new Error('Removed service selector remains');
   const chosenLabel=fixtures.service.price.rows[index].variant_label;
@@ -144,6 +144,12 @@ def test_three_tabs_private_shared_form_and_page_remount(http_env,monkeypatch,tm
   if(!await catalogPanel.getByRole('checkbox').isChecked())throw new Error('Shared consent lost');
   if(await catalogPanel.getByLabel('Как к вам обращаться').inputValue()!=='Анна Проверка')throw new Error('Inline name lost');
   await page.getByRole('tab',{name:'Запись',exact:true}).click();
+  const phone=booking.locator('input[name="phone"]');
+  await phone.fill('+799912345678');
+  await booking.locator('button[type="submit"]').click();
+  if(await phone.inputValue()!=='+799912345678'||await phone.evaluate(el=>el.validity.valid)||
+     await page.evaluate(()=>window.formRequests.length))throw new Error('Invalid replacement submitted or reverted');
+  await phone.fill('+79991234567');
   await page.evaluate(()=>{window.failNextLead=true;});
   await booking.getByRole('button',{name:'Отправить заявку',exact:true}).click();
   await booking.getByRole('button',{name:'Проверить отправку',exact:true}).waitFor();
@@ -170,7 +176,7 @@ def test_three_tabs_private_shared_form_and_page_remount(http_env,monkeypatch,tm
     throw new Error('Tabs/form changed dialogue');
   if(await page.evaluate(()=>window.askRequests.length)!==1)throw new Error('Browse/form called model');
   const storage=await page.evaluate(()=>JSON.stringify({...localStorage}));
-  if(storage.includes('Анна Проверка')||storage.includes('79991234567'))throw new Error('Private draft persisted in browser');
+  if(storage.includes('Анна Проверка')||storage.includes('79991234567')||storage.includes('+7 (999) 123-45-67'))throw new Error('Private draft persisted in browser');
   // Full page navigation restores existing receipts rather than a second history copy.
   await page.reload();await setup();
   await page.locator('[data-clinic-feed] .clinic-price-card').waitFor();

@@ -6,27 +6,39 @@ const button=(text,action,cls='clinic-catalog__back')=>{const el=element('button
   if(cls==='clinic-catalog__back'&&text.startsWith('← ')){el.setAttribute('aria-label',text.slice(2));el.replaceChildren(createWidgetIcon('arrow','clinic-catalog__back-icon','left'),element('span',null,text.slice(2)));}
   el.addEventListener('click',action);return el;};
 const arrow=()=>createWidgetIcon('arrow','clinic-catalog__arrow');
+const summaryUnits=new Set(['implant','jaw','tooth_package','course']);
 const searchBox=input=>{const box=element('label','clinic-catalog__search-box');box.append(createWidgetIcon('search'),input);return box;};
 
 /** Read-only navigation state belongs to this widget instance, never the dialogue. */
-export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk}){
+export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk,onSearchAsk}){
   const state={data:null,loading:null,section:null,query:'',service:null,offer:null,offerQuery:'',offerScroll:0,listScroll:0,directionScroll:0};
   const scroller=()=>root.closest('[data-clinic-catalog-panel]')||root;
   const serviceById=id=>state.data.services.find(s=>s.service_id===id);
   const sectionById=id=>state.data.sections.find(s=>s.section_id===id);
   const choices=service=>(service.price?.rows||[]).map(row=>({offer_id:row.offer_id,label:row.variant_label||row.service_name}));
+  function focusDestination(selector='h2,h3'){
+    const target=root.querySelector(selector);
+    if(!target)return;
+    if(target.tagName!=='BUTTON')target.tabIndex=-1;
+    target.focus({preventScroll:true});
+  }
 
   function renderDetail(){
     const service=serviceById(state.service),detail=state.offer?service.details[state.offer]:null;
     const position=Boolean(detail&&service.price.rows.length>1);
     root.replaceChildren(button('← '+(position?service.name:state.query.trim()?'Результаты поиска':sectionById(state.section)?.title||'Все услуги'),()=>{
-      if(position){state.offer=null;renderDetail();scroller().scrollTop=state.offerScroll;return;}
+      if(position){
+        const offerId=state.offer;
+        state.offer=null;renderDetail();scroller().scrollTop=state.offerScroll;
+        focusDestination(`[data-price-offer-id="${CSS.escape(offerId)}"]`);return;
+      }
       state.service=null;state.offer=null;renderList();scroller().scrollTop=state.listScroll;
+      focusDestination(`[data-service-id="${CSS.escape(service.service_id)}"]`);
     }));
     const price=detail?.price||service.price;
     if(!price||price.presentation==='options'){
       root.append(element('h2','clinic-catalog__title',service.name));
-      if(service.subtitle)root.append(element('p','clinic-catalog__subtitle',service.subtitle));
+      if(service.subtitle&&!compactPrice)root.append(element('p','clinic-catalog__subtitle',service.subtitle));
     }
     if(price){
       const cardRoot=element('div');
@@ -41,6 +53,7 @@ export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk})
           offerIdForChoice:choice=>choice.offer_id,onSelect:choice=>{
             state.offerScroll=scroller().scrollTop;
             state.offer=choice.offer_id;renderDetail();scroller().scrollTop=0;
+            focusDestination();
           }});
       };
       if(price.presentation==='options'&&price.rows.length>6){
@@ -59,7 +72,11 @@ export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk})
     },'clinic-catalog__apply');
     apply.append(createWidgetIcon('arrow','clinic-cta-arrow'));
     const formMount=element('div','clinic-booking-mount');formMount.dataset.catalogForm='';
-    const ask=onAsk?button('Задать вопрос об услуге',()=>onAsk(service.name),'clinic-catalog__ask'):null;
+    const selectedRow=price?.presentation==='detail'?price.rows[0]:null;
+    const offerInfo=[];
+    if(selectedRow?.variant_label && selectedRow.variant_label!==service.name)offerInfo.push(selectedRow.variant_label);
+    if(selectedRow && selectedRow.mode!=='no_public_price' && selectedRow.price_display_text)offerInfo.push(selectedRow.price_display_text);
+    const ask=onAsk?button('Задать вопрос об услуге',()=>onAsk(service.name,offerInfo.join(', ')),'clinic-catalog__ask'):null;
     if(ask)ask.prepend(createWidgetIcon('question'));
     root.append(apply,...(ask?[ask]:[]),formMount);
   }
@@ -67,7 +84,9 @@ export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk})
   function renderList(){
     root.replaceChildren();
     if(state.section)root.append(button('← Все направления',()=>{
+      const sectionId=state.section;
       state.section=null;state.query='';renderList();scroller().scrollTop=state.directionScroll;
+      focusDestination(`[data-section-id="${CSS.escape(sectionId)}"]`);
     }));
     const heading=element('div','clinic-catalog__heading');
     const title=element('h2','clinic-catalog__title');
@@ -82,9 +101,11 @@ export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk})
       heading.hidden=!query&&!state.section;
       if(!query&&!state.section&&state.data.show_sections){
         for(const section of state.data.sections){
-          const row=button('',()=>{state.directionScroll=scroller().scrollTop;state.section=section.section_id;renderList();scroller().scrollTop=0;},'clinic-catalog__row clinic-list-row');
+          const row=button('',()=>{state.directionScroll=scroller().scrollTop;state.section=section.section_id;renderList();scroller().scrollTop=0;focusDestination();},'clinic-catalog__row clinic-list-row');
+          row.dataset.sectionId=section.section_id;
           const copy=element('span','clinic-catalog__direction-copy');
-          copy.append(element('strong',null,section.title),element('small',null,section.subtitle));
+          copy.append(element('strong',null,section.title));
+          if(!compactPrice)copy.append(element('small',null,section.subtitle));
           row.append(copy,arrow());list.append(row);
         }return;
       }
@@ -92,12 +113,26 @@ export function mountCatalog(root,{apiBase,clientId,compactPrice,onApply,onAsk})
         const section=sectionById(service.section_id);
         return query?[service.name,service.subtitle,...service.aliases,section.title,...(service.price?.rows||[]).map(r=>r.variant_label||'')].join(' ').toLocaleLowerCase('ru').includes(query):!state.section||service.section_id===state.section;
       });
-      if(!found.length)list.append(element('p','clinic-catalog__empty','Ничего не найдено. Попробуйте другое название.'));
+      if(query)found.sort((a,b)=>Number(b.name.toLocaleLowerCase('ru')===query)-Number(a.name.toLocaleLowerCase('ru')===query));
+      if(!found.length){
+        list.append(element('p','clinic-catalog__empty','Ничего не найдено. Попробуйте другое название.'));
+        if(query && onSearchAsk)list.append(button('Спросить в чате',()=>onSearchAsk(state.query.trim()),'clinic-catalog__ask'));
+      }
       for(const service of found){
-        const row=button('',()=>{state.listScroll=scroller().scrollTop;state.service=service.service_id;state.offer=null;state.offerQuery='';state.offerScroll=0;renderDetail();scroller().scrollTop=0;},'clinic-catalog__row clinic-catalog__service clinic-list-row');
+        const row=button('',()=>{state.listScroll=scroller().scrollTop;state.service=service.service_id;state.offer=null;state.offerQuery='';state.offerScroll=0;renderDetail();scroller().scrollTop=0;focusDestination();},'clinic-catalog__row clinic-catalog__service clinic-list-row');
+        row.dataset.serviceId=service.service_id;
         row.append(element('strong',null,service.name));
-        if(service.price_summary_text)row.append(element('span','clinic-catalog__row-price',service.price_summary_text));
-        row.append(element('small',null,service.subtitle));
+        if(service.price_summary_text){
+          const amount=element('span','clinic-catalog__row-price',service.price_summary_text);
+          const priced=(service.price?.rows||[]).filter(item=>item.mode!=='no_public_price');
+          const scope=priced[0]?.card_copy?.scope;
+          const unit=priced[0]?.billing_unit;
+          if(compactPrice && scope && summaryUnits.has(unit) && priced.every(item=>item.billing_unit===unit && item.card_copy?.scope===scope)){
+            row.append(element('span','clinic-catalog__price-unit',scope));
+          }
+          row.append(amount);
+        }
+        if(!compactPrice)row.append(element('small',null,service.subtitle));
         row.append(arrow());
         list.append(row);
       }

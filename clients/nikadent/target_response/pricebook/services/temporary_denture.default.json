@@ -11,7 +11,11 @@
   "package": {
     "label": "за один временный съёмный протез для замещения 1–3 зубов",
     "includes": [],
-    "excludes": []
+    "excludes": [],
+    "card_copy": {
+      "scope": "за один протез",
+      "paragraphs": []
+    }
   },
   "fact_refs": [],
   "followups": [],

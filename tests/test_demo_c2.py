@@ -60,7 +60,7 @@ def test_full_context_replay_and_navigation(demo):
                            max_tokens=1024, messages=request["messages"])
     system, user = request["messages"]
     corpus = V2.read_text("utf8")
-    assert sha256(corpus.encode()).hexdigest() == "edd33a8519942333af4a90ce4aaaa71e40c950b7e17a64a5d704a5a9db9e9439"
+    assert sha256(corpus.encode()).hexdigest() == "ab0ccf27f393a8a7c0e6c8921eba9404581666b3102b686f6ea1eb8bb0f6f99e"
     prompt = system["content"]
     assert corpus in prompt and "APRF" in prompt and "D2_META" not in prompt
     groups = json.loads(prompt.split("=== Коммерческие условия по группам услуг ===\n")[1].splitlines()[0])
@@ -68,6 +68,9 @@ def test_full_context_replay_and_navigation(demo):
     expired = facts["professional_whitening_discount"]
     assert expired["active"] is False and expired["text_fact"].startswith("Срок действия истёк.")
     assert len(facts) == 10 and "installment_12" in facts
+    assert {"tax_deduction", "implant_warranty", "fixed_price", "payment_stages"} <= facts.keys()
+    assert "installment_12" in facts["implant_same_day_discount"]["incompatible_with"]
+    assert not any(part.get("price_section") == "benefits" for part in next_turn["ui"]["body_parts"])
     assert demo.sid not in user["content"]
     assert post(demo.client, sid=demo.sid, q="", ref="price_select:foreign",
                 request_id="fake", ui_revision=next_turn["revision"]).status_code == 400

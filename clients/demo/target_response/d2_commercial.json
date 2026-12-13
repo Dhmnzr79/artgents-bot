@@ -1,117 +1,14 @@
 {
   "version": 1,
-  "price_booster_packages": [
-    {
-      "package_id": "implant_work_warranty",
-      "name": "Гарантия на работу врача",
-      "body_text": "Гарантия на работу врача и установку импланта — 1 год при соблюдении рекомендаций и прохождении контрольных осмотров."
-    }
-  ],
-  "also_list_packages": [
-    {
-      "package_id": "tax_documents",
-      "name": "Документы для вычета",
-      "body_text": "Подготовим документы об оплате лечения для оформления налогового вычета."
-    }
-  ],
+  "price_booster_packages": [],
+  "also_list_packages": [],
   "service_profiles": [
     {
       "service_id": "classic",
       "price_detail_ids": [
         "includes",
         "stages"
-      ],
-      "price_booster_id": "implant_work_warranty",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "caries",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "professional_whitening",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "veneers",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "pterygoid_implants",
-      "price_booster_id": "implant_work_warranty",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "aligners",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "all_on_4",
-      "price_booster_id": "implant_work_warranty",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "all_on_6",
-      "price_booster_id": "implant_work_warranty",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "bone_graft",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "clasp_dentures",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "implant_supported_prosthetics",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "one_stage",
-      "price_booster_id": "implant_work_warranty",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "periodontitis",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "pulpitis",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "removable_dentures",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "sinus_lift",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "teeth_treatment",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "temporary_teeth",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "tomography",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "tooth_extraction",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "zirconia_crowns",
-      "also_list_id": "tax_documents"
-    },
-    {
-      "service_id": "zygomatic_implants",
-      "price_booster_id": "implant_work_warranty",
-      "also_list_id": "tax_documents"
+      ]
     }
   ],
   "incompatibility_groups": [

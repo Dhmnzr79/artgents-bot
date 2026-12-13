@@ -23,22 +23,21 @@ NOW = datetime(2026, 9, 22, 12, tzinfo=timezone.utc)
 KEY = SessionKey(client_id="demo", sid="m2-commercial-plan")
 
 
-def _raw_price(service_id: str, topic_id: str) -> str:
-    # The exact service is the sole target; topic comes from its catalog.
-    return json.dumps({"outcome": "dialogue", "blocks": [{
-        "kind": "price", "request_id": "r1",
-        "target": {"type": "service", "id": service_id},
-    }]}, ensure_ascii=False)
+def _raw_price(service_id: str) -> str:
+    return json.dumps({"text": "", "price": [{"service": service_id}]})
 
 
 class RawFakeProvider:
+    local_c2 = True
+
     def __init__(self, raw: str) -> None:
         self.raw = raw
         self.inputs = []
 
     def generate(self, request):
         self.inputs.append(request)
-        return self.raw
+        from core.demo_c2 import parse
+        return parse(self.raw, request)
 
 
 @pytest.fixture(autouse=True)
@@ -120,9 +119,9 @@ def _run(tmp_path: Path, raw: str, *, key: SessionKey = KEY, now: datetime = NOW
     return outcome, saved, provider, clients
 
 
-def test_price_profile_freezes_short_promo_and_packages(tmp_path: Path) -> None:
+def test_price_profile_freezes_short_promo_without_automatic_packages(tmp_path: Path) -> None:
     with observed_common_route() as calls:
-        outcome, saved, provider, _ = _run(tmp_path, _raw_price("professional_whitening", "whitening"))
+        outcome, saved, provider, _ = _run(tmp_path, _raw_price("professional_whitening"))
 
     resolved = outcome.response.resolved
     assert len(provider.inputs) == 1
@@ -133,33 +132,32 @@ def test_price_profile_freezes_short_promo_and_packages(tmp_path: Path) -> None:
     assert resolved.promo_blocks[0].display_text == "Скидка 10% до 30.11.2026."
     assert resolved.automatic_amplifier_blocks == ()
     assert resolved.d2_price_booster_block is None
-    assert resolved.d2_also_list_block is not None
-    assert resolved.d2_also_list_block.package_id == "tax_documents"
+    assert resolved.d2_also_list_block is None
     assert "Скидка 10% до 30.11.2026." in outcome.response.rendered_text
-    assert "Подготовим документы об оплате лечения для оформления налогового вычета." in outcome.response.rendered_text
+    assert "вычет" not in outcome.response.rendered_text.lower()
     assert saved.state.accumulated_shown_ids.promo_fact_ids == ("professional_whitening_discount",)
     assert sum(name == "resolve_d2_commercial_plan" for _, name in calls) == 1
     assert sum(name == "select_target_marketing" for _, name in calls) == 0
 
 
-def test_document_package_keeps_published_price(tmp_path: Path) -> None:
-    outcome, saved, _, _ = _run(tmp_path, _raw_price("caries", "treatment"))
+def test_caries_keeps_published_price_without_automatic_documents(tmp_path: Path) -> None:
+    outcome, saved, _, _ = _run(tmp_path, _raw_price("caries"))
     resolved = outcome.response.resolved
     assert [(row.offer_id, row.min_amount) for row in resolved.d2_price_block.rows] == [
         ("caries.default", 6_500),
     ]
     assert resolved.promo_blocks == ()
     assert resolved.d2_price_booster_block is None
-    assert resolved.d2_also_list_block.package_id == "tax_documents"
+    assert resolved.d2_also_list_block is None
     assert resolved.d2_compatibility_blocks == ()
     assert saved.state.accumulated_shown_ids.promo_fact_ids == ()
     assert "от 6 500" in outcome.response.rendered_text.replace("\u00a0", " ").replace("\u202f", " ")
 
 
 def test_price_promo_repeats_even_when_previously_shown(tmp_path: Path) -> None:
-    first, saved, _, clients = _run(tmp_path, _raw_price("professional_whitening", "whitening"))
+    first, saved, _, clients = _run(tmp_path, _raw_price("professional_whitening"))
     assert [block.fact_id for block in first.response.resolved.promo_blocks] == ["professional_whitening_discount"]
-    provider = RawFakeProvider(_raw_price("professional_whitening", "whitening"))
+    provider = RawFakeProvider(_raw_price("professional_whitening"))
     with D2DialogueStore(tmp_path / "dialogue.sqlite") as store:
         second = run_d2_dialogue_turn(
             session_key=KEY,
@@ -171,7 +169,7 @@ def test_price_promo_repeats_even_when_previously_shown(tmp_path: Path) -> None:
         )
     assert [b.fact_id for b in second.response.resolved.promo_blocks] == ["professional_whitening_discount"]
     assert second.response.resolved.d2_price_block is not None
-    assert second.response.resolved.d2_price_booster_block is not None
+    assert second.response.resolved.d2_price_booster_block is None
     assert saved.state.accumulated_shown_ids.promo_fact_ids == ("professional_whitening_discount",)
 
 
@@ -186,7 +184,7 @@ def test_compatibility_block_uses_authored_explanation(tmp_path: Path) -> None:
         "explanation_text": "Скидка оформляется отдельно от опубликованной цены.",
     }]
     config.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    provider = RawFakeProvider(_raw_price("professional_whitening", "whitening"))
+    provider = RawFakeProvider(_raw_price("professional_whitening"))
     with D2DialogueStore(tmp_path / "dialogue.sqlite") as store:
         outcome = run_d2_dialogue_turn(
             session_key=KEY,

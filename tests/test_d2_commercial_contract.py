@@ -66,22 +66,25 @@ def test_demo_pack_loads_commercial_contract_through_snapshot(tmp_path: Path) ->
     view = _load(root)
     commercial = view.commercial
     classic = next(item for item in commercial.service_profiles if item.service_id == "classic")
-    caries = next(item for item in commercial.service_profiles if item.service_id == "caries")
-    assert not hasattr(commercial, "promo_facts")
-
     assert view.client_id == "demo"
+    assert not hasattr(commercial, "promo_facts")
     assert not hasattr(classic, "promo_refs")
-    assert classic.price_booster_id == "implant_work_warranty"
-    assert classic.also_list_id == "tax_documents"
-    assert not hasattr(caries, "promo_refs")
-    assert caries.price_booster_id is None
-    assert caries.also_list_id == "tax_documents"
-    assert len(commercial.price_booster_packages) == 1
-    assert len(commercial.also_list_packages) == 1
-    assert any(item.service_id == "veneers" for item in commercial.service_profiles)
-    assert any(item.service_id == "pterygoid_implants" for item in commercial.service_profiles)
+    assert classic.price_detail_ids == ("includes", "stages")
+    assert classic.price_booster_id is None and classic.also_list_id is None
+    assert commercial.service_profiles == (classic,)
+    assert commercial.price_booster_packages == commercial.also_list_packages == ()
     assert commercial.incompatibility_groups[0].explanation_text
-    assert not hasattr(commercial.price_booster_packages[0], "fact_refs")
+
+
+def _with_packages(payload):
+    # Exercise optional packages independently of the Demo editorial policy.
+    payload["price_booster_packages"] = [
+        {"package_id": "work", "name": "Условия", "body_text": "Проверка условий."}
+    ]
+    payload["also_list_packages"] = [
+        {"package_id": "docs", "name": "Документы", "body_text": "Проверка документов."}
+    ]
+    payload["service_profiles"][0].update(price_booster_id="work", also_list_id="docs")
 
 
 def test_empty_and_missing_packages_are_valid(tmp_path: Path) -> None:
@@ -195,6 +198,7 @@ def test_broken_commercial_contract_fails_closed(tmp_path: Path, fault: str, cod
         ]
     else:
         facts = json.loads((root / "demo" / "target_response" / "pricebook" / "facts.json").read_text(encoding="utf-8"))
+        _with_packages(payload)
         payload["also_list_packages"][0]["body_text"] = facts["implant_same_day_discount"]["microfact_text"]
     _write_commercial(root, payload)
 
@@ -205,17 +209,22 @@ def test_broken_commercial_contract_fails_closed(tmp_path: Path, fault: str, cod
 def test_tenants_do_not_share_commercial_packages(tmp_path: Path) -> None:
     root = _copy_named(tmp_path, "clinic_a")
     shutil.copytree(Path("clients") / "demo", root / "clinic_b")
+    for tenant in ("clinic_a", "clinic_b"):
+        nav = root / tenant / "target_response" / "widget_catalog.json"
+        data = json.loads(nav.read_text(encoding="utf-8"))
+        data["client_id"] = tenant
+        nav.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     payload = _read_commercial(root, "clinic_b")
+    _with_packages(payload)
     payload["price_booster_packages"][0]["package_id"] = "clinic_b_only_booster"
-    for profile in payload["service_profiles"]:
-        if profile.get("price_booster_id") == "implant_work_warranty":
-            profile["price_booster_id"] = "clinic_b_only_booster"
+    payload["service_profiles"][0]["price_booster_id"] = "clinic_b_only_booster"
     _write_commercial(root, payload, "clinic_b")
 
     view_a = _load(root, "clinic_a")
     view_b = _load(root, "clinic_b")
     assert view_a.client_id == "clinic_a"
     assert view_b.client_id == "clinic_b"
+    assert not hasattr(view_b.commercial.price_booster_packages[0], "fact_refs")
     assert "clinic_b_only_booster" not in {item.package_id for item in view_a.commercial.price_booster_packages}
     assert "clinic_b_only_booster" in {item.package_id for item in view_b.commercial.price_booster_packages}
 
@@ -224,11 +233,10 @@ def test_legacy_marketing_lists_are_not_d2_authority(tmp_path: Path, monkeypatch
     root = _copy_named(tmp_path, "demo")
     marketing = root / "demo" / "target_response" / "marketing.yaml"
     payload = yaml.safe_load(marketing.read_text(encoding="utf-8"))
-    payload["service_automatic_commercial"]["classic"]["price"]["ordered_promo_refs"] = []
-    payload["service_automatic_commercial"]["classic"]["price"]["ordered_amplifier_refs"] = [
-        "fact:tax_deduction"
-    ]
-    payload["scenario_rules"]["cost"]["ordered_amplifier_refs"] = ["fact:tax_deduction"]
+    payload["service_automatic_commercial"] = {
+        "classic": {"price": {"ordered_promo_refs": [], "ordered_amplifier_refs": ["fact:tax_deduction"]}}
+    }
+    payload["scenario_rules"] = {"cost": {"ordered_amplifier_refs": ["fact:tax_deduction"]}}
     marketing.write_text(yaml.safe_dump(payload, allow_unicode=True), encoding="utf-8")
 
     import core.target_marketing_selector as selector
@@ -248,7 +256,7 @@ def test_legacy_marketing_lists_are_not_d2_authority(tmp_path: Path, monkeypatch
     view = _load(root)
     classic = next(item for item in view.commercial.service_profiles if item.service_id == "classic")
     assert not hasattr(classic, "promo_refs")
-    assert classic.price_booster_id == "implant_work_warranty"
-    assert classic.also_list_id == "tax_documents"
-    assert all(package.package_id != "fact:installment_12" for package in view.commercial.price_booster_packages)
+    assert classic.price_booster_id is None
+    assert classic.also_list_id is None
+    assert view.commercial.price_booster_packages == view.commercial.also_list_packages == ()
     assert os.environ["BOT_LOG_DIR"].startswith(str(tmp_path))

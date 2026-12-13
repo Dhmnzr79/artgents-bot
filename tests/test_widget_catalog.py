@@ -198,3 +198,17 @@ def test_reading_other_catalog_does_not_change_dialogue(http_env):
     assert client.get('/api/widget-catalog?client_id=demo').status_code==200
     with D2DialogueStore(db) as store:assert store.read(SessionKey(client_id='demo',sid='cp6a'))==before
     assert len(wire.calls)==1
+
+@pytest.mark.parametrize("tenant", ["demo", "nikadent"])
+def test_catalog_companion_policy_is_tenant_specific(tenant):
+    snapshot = load_d2_tenant_snapshot(tenant, clients_root=ROOT / "clients")
+    catalog = build_widget_catalog(snapshot, as_of=date(2026, 12, 13))
+    details = [detail for service in catalog["services"] for detail in service["details"].values()]
+    assert len(details) == (33 if tenant == "demo" else 26)
+    for detail in details:
+        benefits = [part["text"] for part in detail["parts"] if part["price_section"] == "benefits"]
+        if tenant == "demo":
+            assert benefits == []
+        else:
+            assert benefits == [snapshot.bundle.facts["tax_deduction"].text_fact]
+    assert any(part["price_section"] == "promotion" for detail in details for part in detail["parts"])

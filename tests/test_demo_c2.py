@@ -68,6 +68,11 @@ def test_full_context_replay_and_navigation(demo):
     expired = facts["professional_whitening_discount"]
     assert expired["active"] is False and expired["text_fact"].startswith("Срок действия истёк.")
     assert len(facts) == 10 and "installment_12" in facts
+    scopes = {f["fact_id"]: set(g["allowed_service_ids"]) for g in groups for f in g["facts"]}
+    assert scopes["sv_aprf"] == {"bone_graft", "sinus_lift"}
+    assert scopes["sv_3d_diagnocat"] == {
+        "classic", "one_stage", "all_on_4", "all_on_6", "zygomatic_implants", "pterygoid_implants",
+    }
     assert {"tax_deduction", "implant_warranty", "fixed_price", "payment_stages"} <= facts.keys()
     assert "installment_12" in facts["implant_same_day_discount"]["incompatible_with"]
     assert not any(part.get("price_section") == "benefits" for part in next_turn["ui"]["body_parts"])
@@ -90,6 +95,28 @@ def test_mixed_and_history(demo, topic):
     assert "Обсудите" in user and "all_on_4.jaw.implantium" in user
     restored = demo.client.post("/api/widget-session", json=dict(client_id="demo", sid=demo.sid)).get_json()
     assert "₽" in restored["entries"][0]["payload"]["answer"]
+
+
+def test_demo_offer_buttons_match_active_profiles():
+    from pathlib import Path
+    from contracts.response_plan import SessionKey
+    from core.d2_snapshot_sources import build_d2_snapshot_sources
+    from core.d2_tenant_snapshot import build_d2_model_view, load_d2_tenant_snapshot
+    from core.response_plan_materialization import _d2_price_detail_ui
+
+    root = Path(__file__).resolve().parents[1] / "clients"
+    snapshot = load_d2_tenant_snapshot("demo", clients_root=root)
+    sources = build_d2_snapshot_sources(
+        snapshot, model_view=build_d2_model_view(snapshot), operations=(),
+        session_key=SessionKey(client_id="demo", sid="buttons"), document_ui=False,
+    )
+    for offer in snapshot.bundle.offers:
+        if not offer.active:
+            continue
+        replies, actions = _d2_price_detail_ui(sources=sources, offer_ids=(offer.offer_id,))
+        expected = {"includes", "stages"} if offer.service_id == "classic" else set()
+        assert {a.aspect for a in actions} == {f.id for f in offer.followups} == expected, offer.offer_id
+        assert {r.reply_id for r in replies} == {f"price_detail:{k}" for k in expected}
 
 
 def test_detail_is_from_single_current_receipt(demo):

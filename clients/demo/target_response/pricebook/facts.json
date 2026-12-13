@@ -29,8 +29,7 @@
       "veneers",
       "zirconia_crowns",
       "zygomatic_implants"
-    ],
-    "incompatible_with": []
+    ]
   },
   "installment_12": {
     "id": "installment_12",
@@ -109,7 +108,6 @@
       "implantation",
       "prosthetics"
     ],
-    "incompatible_with": [],
     "active_until": "2026-12-31"
   },
   "implant_warranty": {
@@ -127,7 +125,6 @@
       "zygomatic_implants",
       "pterygoid_implants"
     ],
-    "incompatible_with": [],
     "requested_display_policy": {
       "allow_clinic": false,
       "allowed_topic_ids": [
@@ -170,7 +167,6 @@
     "allowed_service_ids": [
       "professional_whitening"
     ],
-    "incompatible_with": [],
     "active_until": "2026-11-30"
   },
   "payment_stages": {
@@ -196,8 +192,7 @@
       "zirconia_crowns",
       "clasp_dentures",
       "removable_dentures"
-    ],
-    "incompatible_with": []
+    ]
   },
   "fixed_price": {
     "id": "fixed_price",
@@ -230,8 +225,7 @@
       "veneers",
       "zirconia_crowns",
       "zygomatic_implants"
-    ],
-    "incompatible_with": []
+    ]
   },
   "sv_3d_diagnocat": {
     "id": "sv_3d_diagnocat",
@@ -247,8 +241,7 @@
       "all_on_6",
       "zygomatic_implants",
       "pterygoid_implants"
-    ],
-    "incompatible_with": []
+    ]
   },
   "sv_aprf": {
     "id": "sv_aprf",
@@ -260,7 +253,6 @@
     "allowed_service_ids": [
       "bone_graft",
       "sinus_lift"
-    ],
-    "incompatible_with": []
+    ]
   }
 }

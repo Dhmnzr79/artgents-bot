@@ -26,11 +26,6 @@
       ]
     }
   },
-  "fact_refs": [
-    "tax_deduction",
-    "fixed_price"
-  ],
-  "followups": [],
   "applies_to_extents": [
     "one_tooth",
     "few_teeth"

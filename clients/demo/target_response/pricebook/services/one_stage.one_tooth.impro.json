@@ -45,34 +45,12 @@
       "timing_text": "Оплачивается при установке постоянной коронки, обычно через 3–6 месяцев после хирургического этапа. Точный срок зависит от приживления импланта и плана лечения."
     }
   ],
-  "fact_refs": [
-    "tax_deduction",
-    "installment_12",
-    "free_implant_consult",
-    "implant_warranty",
-    "implant_same_day_discount",
-    "payment_stages",
-    "fixed_price"
-  ],
-  "followups": [
-    {
-      "id": "stages",
-      "label": "Оплата по этапам",
-      "action": "price_aspect"
-    },
-    {
-      "id": "includes",
-      "label": "Что входит",
-      "action": "price_aspect"
-    }
-  ],
   "brand_id": "impro",
   "applies_to_extents": [
     "one_tooth",
     "few_teeth"
   ],
   "required_conditions_metadata": {
-    "completeness": "complete",
-    "conditions": []
+    "completeness": "complete"
   }
 }

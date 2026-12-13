@@ -26,20 +26,11 @@
       ]
     }
   },
-  "fact_refs": [
-    "tax_deduction",
-    "installment_12",
-    "free_implant_consult",
-    "payment_stages",
-    "fixed_price"
-  ],
-  "followups": [],
   "option_id": "full",
   "applies_to_extents": [
     "full_arch"
   ],
   "required_conditions_metadata": {
-    "completeness": "complete",
-    "conditions": []
+    "completeness": "complete"
   }
 }

@@ -21,14 +21,8 @@
       ]
     }
   },
-  "fact_refs": [
-    "tax_deduction",
-    "fixed_price"
-  ],
-  "followups": [],
   "required_conditions_metadata": {
-    "completeness": "complete",
-    "conditions": []
+    "completeness": "complete"
   },
   "applies_to_extents": [
     "one_tooth",

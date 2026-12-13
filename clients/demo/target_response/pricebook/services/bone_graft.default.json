@@ -7,21 +7,10 @@
     "approved_text": "Стоимость костной пластики рассчитывается после КТ и зависит от необходимого объёма и выбранной методики."
   },
   "package": {
-    "label": "точная стоимость определяется после КТ и плана лечения",
-    "includes": []
+    "label": "точная стоимость определяется после КТ и плана лечения"
   },
-  "fact_refs": [
-    "tax_deduction",
-    "installment_12",
-    "free_implant_consult",
-    "implant_same_day_discount",
-    "payment_stages",
-    "fixed_price"
-  ],
-  "followups": [],
   "required_conditions_metadata": {
-    "completeness": "complete",
-    "conditions": []
+    "completeness": "complete"
   },
   "applies_to_extents": [
     "one_tooth",

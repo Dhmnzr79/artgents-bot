@@ -8,16 +8,3 @@ admin:
 
 postgres_events:
   enabled: false
-
-situation:
-  enabled: true
-
-booking_date_defer:
-  enabled: true
-
-ingress:
-  strict: true
-
-verifier_gate:
-  numeric_fact:
-    enabled: true

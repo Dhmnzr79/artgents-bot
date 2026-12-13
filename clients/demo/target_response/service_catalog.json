@@ -8,9 +8,6 @@
       "кт перед имплантацией"
     ],
     "family": "diagnostics",
-    "roles": [
-      "supporting"
-    ],
     "active": true,
     "selection": {
       "mode": "direct",
@@ -19,8 +16,7 @@
         "few_teeth",
         "full_arch"
       ]
-    },
-    "options": []
+    }
   },
   "professional_whitening": {
     "name": "Профессиональное отбеливание",
@@ -32,7 +28,6 @@
       "зубы пожелтели"
     ],
     "family": "aesthetics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "context",
@@ -41,8 +36,7 @@
         "few_teeth",
         "full_arch"
       ]
-    },
-    "options": []
+    }
   },
   "classic": {
     "name": "Классическая имплантация",
@@ -54,9 +48,6 @@
       "один имплант"
     ],
     "family": "implantology",
-    "roles": [
-      "protocol"
-    ],
     "active": true,
     "selection": {
       "mode": "scope",
@@ -64,9 +55,7 @@
         "one_tooth",
         "few_teeth"
       ]
-    },
-    "options": [],
-    "service_value_ref": "fact:sv_3d_diagnocat"
+    }
   },
   "one_stage": {
     "name": "Одномоментная имплантация",
@@ -76,9 +65,6 @@
       "имплант в день удаления"
     ],
     "family": "implantology",
-    "roles": [
-      "protocol"
-    ],
     "active": true,
     "selection": {
       "mode": "context",
@@ -89,9 +75,7 @@
       "stage": [
         "extraction_context"
       ]
-    },
-    "options": [],
-    "service_value_ref": "fact:sv_3d_diagnocat"
+    }
   },
   "all_on_4": {
     "name": "Имплантация All-on-4",
@@ -103,18 +87,13 @@
       "протез на 4 имплантах"
     ],
     "family": "implantology",
-    "roles": [
-      "protocol"
-    ],
     "active": true,
     "selection": {
       "mode": "scope",
       "extent": [
         "full_arch"
       ]
-    },
-    "options": [],
-    "service_value_ref": "fact:sv_3d_diagnocat"
+    }
   },
   "all_on_6": {
     "name": "Имплантация All-on-6",
@@ -126,18 +105,13 @@
       "протез на 6 имплантах"
     ],
     "family": "implantology",
-    "roles": [
-      "protocol"
-    ],
     "active": true,
     "selection": {
       "mode": "scope",
       "extent": [
         "full_arch"
       ]
-    },
-    "options": [],
-    "service_value_ref": "fact:sv_3d_diagnocat"
+    }
   },
   "temporary_teeth": {
     "name": "Временные зубы на имплантах",
@@ -148,9 +122,6 @@
       "временные пластиковые зубы"
     ],
     "family": "prosthodontics",
-    "roles": [
-      "supporting"
-    ],
     "active": true,
     "selection": {
       "mode": "direct",
@@ -162,8 +133,7 @@
         "one_tooth",
         "few_teeth"
       ]
-    },
-    "options": []
+    }
   },
   "implant_supported_prosthetics": {
     "name": "Протезирование на имплантах",
@@ -176,7 +146,6 @@
       "импланты с коронками"
     ],
     "family": "prosthodontics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "scope",
@@ -187,8 +156,7 @@
       "stage": [
         "implant_placed"
       ]
-    },
-    "options": []
+    }
   },
   "caries": {
     "name": "Лечение кариеса",
@@ -200,7 +168,6 @@
       "зуб с кариесом"
     ],
     "family": "therapy",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "direct",
@@ -208,8 +175,7 @@
         "one_tooth",
         "few_teeth"
       ]
-    },
-    "options": []
+    }
   },
   "pulpitis": {
     "name": "Лечение пульпита",
@@ -220,7 +186,6 @@
       "лечение каналов"
     ],
     "family": "endodontics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "direct",
@@ -228,8 +193,7 @@
         "one_tooth",
         "few_teeth"
       ]
-    },
-    "options": []
+    }
   },
   "teeth_treatment": {
     "name": "Лечение зубов",
@@ -240,7 +204,6 @@
       "терапевтическая стоматология"
     ],
     "family": "therapy",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "context",
@@ -248,8 +211,7 @@
         "one_tooth",
         "few_teeth"
       ]
-    },
-    "options": []
+    }
   },
   "tooth_extraction": {
     "name": "Удаление зуба",
@@ -261,7 +223,6 @@
       "ретинированный зуб"
     ],
     "family": "surgery",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "direct",
@@ -302,7 +263,6 @@
       "пародонтолог"
     ],
     "family": "periodontology",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "direct",
@@ -311,8 +271,7 @@
         "few_teeth",
         "full_arch"
       ]
-    },
-    "options": []
+    }
   },
   "braces": {
     "name": "Брекеты",
@@ -324,12 +283,10 @@
       "керамические брекеты"
     ],
     "family": "orthodontics",
-    "roles": [],
     "active": false,
     "selection": {
       "mode": "context"
-    },
-    "options": []
+    }
   },
   "aligners": {
     "name": "Элайнеры для выравнивания зубов",
@@ -342,7 +299,6 @@
       "кривые зубы"
     ],
     "family": "orthodontics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "context",
@@ -351,8 +307,7 @@
         "few_teeth",
         "full_arch"
       ]
-    },
-    "options": []
+    }
   },
   "bone_graft": {
     "name": "Костная пластика",
@@ -362,7 +317,6 @@
       "наращивание костной ткани"
     ],
     "family": "implantology",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "direct",
@@ -371,9 +325,7 @@
         "few_teeth",
         "full_arch"
       ]
-    },
-    "options": [],
-    "service_value_ref": "fact:sv_aprf"
+    }
   },
   "veneers": {
     "name": "Виниры E-max",
@@ -384,7 +336,6 @@
       "накладки на зубы"
     ],
     "family": "aesthetics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "context",
@@ -392,8 +343,7 @@
         "one_tooth",
         "few_teeth"
       ]
-    },
-    "options": []
+    }
   },
   "zirconia_crowns": {
     "name": "Коронки из диоксида циркония",
@@ -406,7 +356,6 @@
       "коронка из диоксида циркония"
     ],
     "family": "prosthodontics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "scope",
@@ -417,8 +366,7 @@
       "stage": [
         "natural_tooth_present"
       ]
-    },
-    "options": []
+    }
   },
   "clasp_dentures": {
     "name": "Бюгельные протезы",
@@ -430,7 +378,6 @@
       "протез на замках"
     ],
     "family": "prosthodontics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "scope",
@@ -440,8 +387,7 @@
       "stage": [
         "natural_tooth_present"
       ]
-    },
-    "options": []
+    }
   },
   "sinus_lift": {
     "name": "Синус-лифтинг",
@@ -456,7 +402,6 @@
       "не хватает кости сверху для импланта"
     ],
     "family": "implantology",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "context",
@@ -475,16 +420,13 @@
     "options": [
       {
         "option_id": "closed",
-        "name": "Закрытый синус-лифтинг",
-        "aliases": []
+        "name": "Закрытый синус-лифтинг"
       },
       {
         "option_id": "open",
-        "name": "Открытый синус-лифтинг",
-        "aliases": []
+        "name": "Открытый синус-лифтинг"
       }
-    ],
-    "service_value_ref": "fact:sv_aprf"
+    ]
   },
   "zygomatic_implants": {
     "name": "Скуловая имплантация",
@@ -496,9 +438,6 @@
       "zygomatic implants"
     ],
     "family": "implantology",
-    "roles": [
-      "advanced_protocol"
-    ],
     "active": true,
     "selection": {
       "mode": "context",
@@ -511,9 +450,7 @@
       "reported_context": [
         "reported_bone_deficit"
       ]
-    },
-    "options": [],
-    "service_value_ref": "fact:sv_3d_diagnocat"
+    }
   },
   "pterygoid_implants": {
     "name": "Птеригоидные импланты",
@@ -522,9 +459,6 @@
       "крыловидные импланты"
     ],
     "family": "implantology",
-    "roles": [
-      "advanced_protocol"
-    ],
     "active": true,
     "selection": {
       "mode": "context",
@@ -538,9 +472,7 @@
       "reported_context": [
         "reported_bone_deficit"
       ]
-    },
-    "options": [],
-    "service_value_ref": "fact:sv_3d_diagnocat"
+    }
   },
   "removable_dentures": {
     "name": "Съёмное протезирование",
@@ -557,7 +489,6 @@
       "нет всех зубов"
     ],
     "family": "prosthodontics",
-    "roles": [],
     "active": true,
     "selection": {
       "mode": "scope",
@@ -571,7 +502,6 @@
         "option_id": "partial",
         "active": true,
         "name": "Частичный съёмный протез",
-        "aliases": [],
         "selection": {
           "extent": [
             "few_teeth"
@@ -582,7 +512,6 @@
         "option_id": "full",
         "active": true,
         "name": "Полный съёмный протез",
-        "aliases": [],
         "selection": {
           "extent": [
             "full_arch"

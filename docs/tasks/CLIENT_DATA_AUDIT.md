@@ -1,5 +1,195 @@
 # Клиентские данные Artgents. Что оставить, объединить и проверить
 
+## 13 декабря 2026 · зависимости Демо от 61 документа на 87a0d59
+
+Только аудит локального C2. Код и данные не менялись. Выводы об удалении
+не распространяются на НикаДент, VPS и стандартный провайдер D2.
+
+### Как хранить базу
+
+Рекомендация для следующего этапа — шесть тематических Markdown-файлов,
+24 существующих раздела, один текст Full Context. Каждый факт редактируют
+в одном месте. Порядок задают номера файлов, между ними одна пустая строка.
+Сохраняются заголовки, оговорки и соседство условий. Имена файлов, технические
+обёртки, алиасы старых статей и настройки кнопок в текст не добавляются.
+Отдельную редактируемую сводную копию V2 не оставлять.
+
+| Предлагаемое имя | Разделы | Символов |
+|---|---|---:|
+| 01-clinic.md | 01–05. Клиника, визит, правила, оплата, врачи | 5 850 |
+| 02-implantation.md | 06–08. Варианты восстановления, сроки и методы имплантации | 3 434 |
+| 03-complex-implantation.md | 09–11. Вся челюсть, костная пластика, сложные случаи | 4 278 |
+| 04-implant-care.md | 12–15. Восстановление, риски, временные зубы, системы и стоимость | 4 579 |
+| 05-treatment.md | 16–19. Удаление, лечение, пародонтология, элайнеры | 2 718 |
+| 06-prosthetics-aesthetics.md | 20–24. Протезы, коронки, виниры, отбеливание | 4 487 |
+
+Проверка в памяти на 13.12.2026. По заголовкам разделил V2 на 1, 6 и 24
+части и подставил результат склейки в core/demo_c2.py:messages. Во всех трёх
+случаях совпали и текст базы (25 356 символов с разделителями), и системное
+сообщение (39 864). Количество файлов скрыто от модели. Экономии токенов
+от деления нет. Выбор шести тем касается удобства правок. Загрузка только
+одной темы изменила бы Full Context и могла бы потерять смежные условия.
+
+### Что фактически происходит
+
+- local_demo_c2.py выбирает отдельный провайдер. core/demo_c2.py:25,77
+  читает V2.md отдельно. Старый корпус в эту часть запроса не попадает,
+  но в системном сообщении есть 12 ссылок на старые файлы — восемь из
+  коммерческих фактов и четыре из правил. Пятый текст правила нужен коду
+  для альтернативы услуги. Обычный core/d2_live_provider.py:71,108,132
+  использует старый корпус. Само переключение с локального запуска на обычный
+  способно изменить базу, с которой отвечает бот.
+- core/d2_dialogue.py:177,566 и core/d2_tenant_snapshot.py:70–196.
+  При обработке диалога сервер читает пакет, сверяет два чтения, разбирает
+  заголовки и метаданные. build_d2_model_view строит и старый корпус.
+  core/d2_snapshot_sources.py:228 проверяет согласованность представления.
+  Это локальная работа даже в C2. Время её выполнения отдельно не измерялось.
+- В версию пакета и каталога входят пути и содержимое старых файлов.
+  V2.md в этот снимок не входит. Правка только V2 меняет запрос без изменения
+  версии пакета. При миграции надо проверять и учитывать в версии реальный
+  источник знаний, сохранив проверку владельца, путей и согласованности чтения.
+- core/prod_readiness.py:35–60 и scripts/validate_client_pack.py:84,197,267
+  проверяют папку md, документы и ссылки. core/client_runtime.py:34 находит
+  пакеты по папке md. Удаление каталога и исключение его содержимого из
+  снимка — разные проверки. Пустая папка проблему не решает.
+- 22 услуги указывают на 22 документа через content_ref. У вариантов нет
+  дополнительных непустых ссылок. Из topic берутся восемь направлений услуг.
+  Меню страниц проверяют implantation, prosthetics и whitening. Темы участвуют
+  в контексте продолжения, выборе формулировки бесплатной записи и применимости
+  фактов (core/d2_dialogue.py:938, core/d2_contacts_cta.py:141,
+  core/response_plan_materialization.py:323). Все документы вместе с направлениями
+  цен дают 11 допустимых тем. Алиасы услуг для поиска хранятся отдельно.
+- core/widget_catalog.py:23–36 требует документ своей услуги. В 22 описаниях
+  ответа каталога суммарно 21 649 символов. Код ищет korotko, фактические
+  идентификаторы имеют вид a:korotko. Берётся тело документа без заголовков.
+  static/widget/catalog.js использует subtitle и отдельные поля цены, чтения
+  service.description не найдено. Это трафик каталога, не токены Qwen.
+  До снятия поля проверить контракт API и других потребителей. Цифры, состав
+  и этапы оплаты остаются в прайсе.
+- clinic_policies.yaml содержит пять ссылок на разделы clinic__info__policies.md.
+  core/d2_tenant_snapshot.py:309 проверяет их даже для обычного запроса.
+  core/d2_snapshot_sources.py:594,614,773 извлекает утверждённые формулировки.
+  Сохранить ответы по детскому приёму, ОМС, ДМС, брекетам и брендам под
+  контролем кода, включая альтернативы. Текста в V2 для этого недостаточно.
+- Восемь detail_ref ведут в пять документов. Проверка ссылок обязательна.
+  core/response_plan_materialization.py:1427 ищет по ним источник кнопок,
+  если доступен интерфейс документа. Удалять сами условия или цену не нужно.
+- core/d2_dialogue.py:846 отключает интерфейс статей в C2. В старых файлах
+  245 алиасов, 85 указаний suggest_h3 в 36 файлах, 60 файлов с cta_key,
+  два с video_key. Старые видео связаны с вопросами о боли и приживлении.
+  Привязка видео после перехода требует отдельного решения. Заявки, действия
+  карточек и галерею не следует удалять вместе с этими настройками.
+  Две ссылки на боль и консультацию остаются в ui.yaml и значениях по умолчанию
+  core/client_config_loader.py:741. Общий путь уточнения умеет их читать,
+  показ в штатном C2 не подтверждён. Отдельно проверить ранее показанные кнопки.
+  В scripts/audit_demo_d2_runtime.py:171 также есть ссылка на старый материал.
+
+### Исключение файлов без изменений на диске
+
+Для каждого файла отдельно подменял результат _read_set в памяти, затем проверял
+загрузку, представление, validate_d2_authored_content_refs, допустимые темы,
+системное сообщение C2 и build_widget_catalog на одну дату. При исключении
+всех документов сразу первое препятствие — widget_page_topic_invalid.
+
+| Файлы | Количество | Первый наблюдаемый эффект |
+|---|---:|---|
+| Отбеливание как услуга | 1 | widget_page_topic_invalid при загрузке |
+| Прочие услуги | 21 | Битая ссылка, widget_catalog_content_unavailable. Для четырёх также исчезает отдельная тема |
+| Правила | 1 | policy_text_document_missing при сборке представления |
+| Оплата, гарантия, три акции | 5 | Нарушение целостности detail_ref |
+| Остальные | 33 | По одному не изменяют проверенные выходы, кроме старого корпуса и версии |
+
+Оставил в памяти только 28 документов первых четырёх групп. Проверка ссылок
+прошла, содержимое каталога без версии и системное сообщение совпали,
+но исчезла тема doctors. Возврат двух документов из ui.yaml её не восстановил.
+Эти опыты не доказывают сохранность всех диалогов, ссылок из истории, видео
+и редакционных фактов. Сетевых вызовов модели и изменений на сервере не было.
+
+### Порядок перехода для обсуждения
+
+1. Определить единый источник текста Демо для всех согласованных режимов,
+   включить его в проверку пакета. Сравнить собранное сообщение с эталоном.
+2. Отвязать направления от имён статей, сверить все 22 услуги и 11 тем,
+   меню страниц, контекст, цены, ограничения и CTA. Устранить обязательное
+   чтение старых описаний каталогом после проверки потребителей.
+3. Сохранить точные тексты правил в одном источнике с проверяемыми ссылками.
+   Отдельно снять устаревшие detail_ref и ссылки меню, согласовать видео.
+4. На копии без старого корпуса проверить загрузку, каталог, обычные и
+   смешанные ответы, смену темы, старые клики, формы, политику, медиа,
+   отказ при неверном клиенте и неизменность НикаДент. Обновить инструменты,
+   тесты и контрольные суммы. Удалять прежние статьи только после проверки.
+   Не создавать второй редактируемый набор знаний ради отката.
+
+### Карта 61 файла
+
+У всех файлов есть общая зависимость от загрузки корпуса и версии пакета.
+Прочерк означает отсутствие перечисленной прямой связи. Столбцы кнопок и
+видео отражают метаданные документов, а не фактический показ в C2.
+
+| Файл | Тема | Услуга, факт или особая связь | suggest_h3 | CTA | Видео |
+|---|---|---|---:|---|---|
+| clinic__info__advantages.md | clinic | — | 0 | booking | — |
+| clinic__info__consultation.md | clinic | меню | 0 | booking | — |
+| clinic__info__contacts.md | clinic | — | 0 | callback | — |
+| clinic__info__first_visit.md | clinic | — | 2 | booking | — |
+| clinic__info__payment_terms.md | clinic | tax_deduction, installment_12, payment_stages, fixed_price | 0 | callback | — |
+| clinic__info__policies.md | clinic | 5 правил | 0 | callback | — |
+| clinic__info__promo__free_implant_consult.md | clinic | free_implant_consult | 0 | booking | — |
+| clinic__info__promo__implant_same_day_discount.md | clinic | implant_same_day_discount | 0 | booking | — |
+| clinic__info__promo__professional_whitening_discount.md | clinic | professional_whitening_discount | 0 | booking | — |
+| clinic__info__results.md | clinic | — | 1 | — | — |
+| clinic__info__technology.md | clinic | — | 2 | booking | — |
+| clinic__info__warranty.md | clinic | implant_warranty | 2 | booking | — |
+| comparison__all_on_4_vs_all_on_6.md | implantation | — | 3 | consult | — |
+| comparison__bone_graft_vs_all_on_4.md | implantation | — | 3 | consult | — |
+| comparison__bugel_prosthesis_vs_fixed_bridge.md | prosthetics | — | 3 | consult | — |
+| comparison__classic_vs_one_stage.md | implantation | — | 3 | consult | — |
+| comparison__implant_vs_bridge.md | implantation | — | 3 | consult | — |
+| diagnostics__service__tomography.md | diagnostics | услуга tomography | 0 | plan | — |
+| doctors__doctor__fedorova.md | doctors | группа doctors | 0 | doctor | — |
+| doctors__doctor__grigoriev.md | doctors | группа doctors | 0 | doctor | — |
+| doctors__doctor__kuznetsov.md | doctors | группа doctors | 0 | doctor | — |
+| doctors__doctor__morozova.md | doctors | группа doctors | 0 | doctor | — |
+| doctors__doctor__orlov.md | doctors | группа doctors | 0 | doctor | — |
+| doctors__doctor__overview.md | doctors | группа doctors | 0 | booking | — |
+| doctors__doctor__volkov.md | doctors | группа doctors | 0 | doctor | — |
+| extraction__service__tooth_extraction.md | extraction | услуга tooth_extraction | 3 | plan | — |
+| implantation__faq__cost.md | implantation | — | 1 | price | — |
+| implantation__faq__duration.md | implantation | — | 2 | consult | — |
+| implantation__faq__osseointegration.md | implantation | — | 3 | consult | pain-doctor-explains |
+| implantation__faq__pain.md | implantation | меню | 3 | consult | pain-doctor-explains |
+| implantation__faq__safety.md | implantation | — | 0 | consult | — |
+| implantation__faq__tooth_loss.md | implantation | — | 0 | consult | — |
+| implantation__faq__tooth_one_day.md | implantation | — | 0 | consult | — |
+| implantation__faq__what_included.md | implantation | — | 2 | price | — |
+| implantation__info__aftercare.md | implantation | — | 2 | consult | — |
+| implantation__info__contraindications.md | implantation | — | 2 | consult | — |
+| implantation__info__curator.md | implantation | — | 0 | booking | — |
+| implantation__info__implant_systems.md | implantation | — | 3 | plan | — |
+| implantation__info__methods_overview.md | implantation | — | 0 | plan | — |
+| implantation__info__steps.md | implantation | — | 1 | plan | — |
+| implantation__service__all_on_4.md | implantation | услуга all_on_4 | 3 | plan | — |
+| implantation__service__all_on_6.md | implantation | услуга all_on_6 | 3 | plan | — |
+| implantation__service__benefits.md | implantation | — | 0 | plan | — |
+| implantation__service__bone_graft.md | implantation | услуга bone_graft | 3 | plan | — |
+| implantation__service__classic.md | implantation | услуга classic | 2 | plan | — |
+| implantation__service__one_stage.md | implantation | услуга one_stage | 2 | plan | — |
+| implantation__service__pterygoid_implants.md | implantation | услуга pterygoid_implants | 3 | plan | — |
+| implantation__service__sinus_lift.md | implantation | услуга sinus_lift | 3 | plan | — |
+| implantation__service__temporary_teeth.md | implantation | услуга temporary_teeth | 2 | plan | — |
+| implantation__service__zygomatic_implants.md | implantation | услуга zygomatic_implants | 3 | plan | — |
+| orthodontics__service__aligners.md | orthodontics | услуга aligners | 2 | plan | — |
+| periodontology__service__periodontitis.md | periodontology | услуга periodontitis | 0 | plan | — |
+| prosthetics__service__clasp_dentures.md | prosthetics | услуга clasp_dentures | 2 | plan | — |
+| prosthetics__service__implant_supported_prosthetics.md | prosthetics | услуга implant_supported_prosthetics | 2 | plan | — |
+| prosthetics__service__removable_dentures.md | prosthetics | услуга removable_dentures | 3 | plan | — |
+| prosthetics__service__veneers.md | prosthetics | услуга veneers | 2 | plan | — |
+| prosthetics__service__zirconia_crowns.md | prosthetics | услуга zirconia_crowns | 2 | plan | — |
+| treatment__service__caries.md | treatment | услуга caries | 0 | plan | — |
+| treatment__service__pulpitis.md | treatment | услуга pulpitis | 0 | plan | — |
+| treatment__service__teeth_treatment.md | treatment | услуга teeth_treatment | 1 | plan | — |
+| whitening__service__teeth_whitening.md | whitening | услуга professional_whitening | 3 | plan | — |
+
 ## 13 декабря 2026 · уточнение условий Демо после bf07710
 
 Редактура содержания. Три варианта бюджета, план на дом и куратор относятся

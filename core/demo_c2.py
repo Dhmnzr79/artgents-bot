@@ -42,6 +42,8 @@ def _catalogs(view, today):
                    allowed_patient_stages=active["allowed_patient_stages"])
     facts = json.loads(view.commercial_fact_catalog.canonical_json)["facts"]
     groups = []
+    omitted = {"allowed_service_ids", "catalog_label", "microfact_text", "render_mode"}
+
     def scope_key(fact):
         return fact["allowed_service_ids"]
 
@@ -50,10 +52,10 @@ def _catalogs(view, today):
         for fact in rows:
             if fact.get("active_until") and fact["active_until"] < today:
                 fact["active"] = False
-                for key in ("text_fact", "microfact_text"):
-                    if fact.get(key):
-                        fact[key] = f'Срок действия истёк. Архивная цитата от клиники «{fact[key]}»'
-            items.append({k: v for k, v in fact.items() if k != "allowed_service_ids" and v != []})
+                fact["text_fact"] = f'Срок действия истёк. Архивная цитата от клиники «{fact["text_fact"]}»'
+            if fact.get("active_from") and today < fact["active_from"]:
+                fact["active"] = False
+            items.append({k: v for k, v in fact.items() if k not in omitted and v != []})
         groups.append(dict(allowed_service_ids=scope, facts=items))
     return catalog, groups
 
@@ -63,7 +65,7 @@ def messages(request, today):
     if view.client_id != "demo" or request.context.session_key.client_id != "demo" or request.known_task:
         raise ValueError("c2_invalid_request")
     catalog, facts = _catalogs(view, today)
-    directions = [d.model_dump(mode="json", exclude={"introduction_text", "unknown_extent_text"})
+    directions = [d.model_dump(mode="json", include={"topic_id", "service_ids"})
                   for d in view.direction_prices]
     system = "\n\n".join((
         INSTRUCTIONS,

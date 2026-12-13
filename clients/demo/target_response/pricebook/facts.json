@@ -67,10 +67,7 @@
       "caries",
       "tooth_extraction"
     ],
-    "excluded_scope_text": "На лечение кариеса и удаление зуба рассрочка не предоставляется.",
-    "incompatible_with": [
-      "implant_same_day_discount"
-    ]
+    "excluded_scope_text": "На лечение кариеса и удаление зуба рассрочка не предоставляется."
   },
   "free_implant_consult": {
     "id": "free_implant_consult",
@@ -150,9 +147,6 @@
       "sinus_lift",
       "zygomatic_implants",
       "pterygoid_implants"
-    ],
-    "incompatible_with": [
-      "installment_12"
     ],
     "active_until": "2026-12-31"
   },

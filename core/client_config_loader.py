@@ -6,6 +6,7 @@ import os
 import re
 import threading
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -471,6 +472,19 @@ def merge_widget_brand_presentation(
     presentation: dict[str, Any],
 ) -> dict[str, Any]:
     merged = dict(presentation)
+    if resolve_pack_client_id(client_id) == "demo" and merged.get("welcomePromotion"):
+        from contracts.response_schema import TargetCommercialFact
+        from core.response_plan_fact_projection import fact_active_as_of
+
+        facts, _ = _read_widget_json("demo", "target_response/pricebook/facts.json")
+        key = "implant_same_day_discount"
+        try:
+            promo = TargetCommercialFact.model_validate(facts.get(key) if isinstance(facts, dict) else None)
+        except ValueError:
+            merged.pop("welcomePromotion")
+        else:
+            if promo.id != key or promo.kind != "promo" or not fact_active_as_of(promo, datetime.now(timezone.utc).date()):
+                merged.pop("welcomePromotion")
     theme_from_brand = widget_theme_from_brand(client_id)
     if theme_from_brand:
         existing = merged.get("theme") if isinstance(merged.get("theme"), dict) else {}

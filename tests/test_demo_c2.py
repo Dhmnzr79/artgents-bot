@@ -68,6 +68,14 @@ def test_full_context_replay_and_navigation(demo):
     expired = facts["professional_whitening_discount"]
     assert expired["active"] is False and expired["text_fact"].startswith("Срок действия истёк.")
     assert len(facts) == 10 and "installment_12" in facts
+    assert all(not {"microfact_text", "catalog_label", "render_mode"}.intersection(f) for f in facts.values())
+    assert facts["installment_12"]["incompatible_with"] == ["implant_same_day_discount"]
+    assert {"caries", "tooth_extraction"} <= set(facts["installment_12"]["excluded_service_ids"])
+    directions = json.loads(prompt.split("=== D2_DIRECTION_PRICES ===\n")[1].splitlines()[0])
+    assert len(directions) == 3 and all(set(d) == {"topic_id", "service_ids"} for d in directions)
+    assert next(d["service_ids"] for d in directions if d["topic_id"] == "implantation") == [
+        "classic", "all_on_4", "all_on_6", "one_stage",
+    ]
     scopes = {f["fact_id"]: set(g["allowed_service_ids"]) for g in groups for f in g["facts"]}
     assert scopes["sv_aprf"] == {"bone_graft", "sinus_lift"}
     assert scopes["sv_3d_diagnocat"] == {
@@ -226,7 +234,9 @@ def test_expiration_preserves_actual_conditions_without_assuming_specific_discou
         active_service_catalog=catalog(services=[], allowed_patient_stages=[]),
         commercial_fact_catalog=catalog(facts=[
             dict(fact_id="example", allowed_service_ids=["a"], active=True,
-                 text_fact="Скидка 7%", active_until="2027-01-02")]))
+                 text_fact="Скидка 7%", active_from="2027-01-01", active_until="2027-01-02")]))
+    _, upcoming = _catalogs(view, "2026-12-31")
+    assert upcoming[0]["facts"][0]["active"] is False
     _, current = _catalogs(view, "2027-01-02")
     _, expired = _catalogs(view, "2027-01-03")
     assert current[0]["facts"][0]["active"] is True
@@ -335,3 +345,25 @@ def test_transport_body_and_failure_without_redirect(monkeypatch):
     with pytest.raises(D2LiveProviderError, match="307"):
         demo_c2.selectel(**body)
     assert requests == [body]
+
+
+def test_direction_offer_order_is_the_only_demo_service_source():
+    from pathlib import Path
+    from core.d2_tenant_snapshot import D2TenantSnapshotError, _direction_prices, load_d2_tenant_snapshot
+
+    snapshot = load_d2_tenant_snapshot("demo", clients_root=Path("clients").resolve())
+    path = "target_response/d2_direction_prices.json"
+    data = json.loads(dict(snapshot.files)[path])
+    row = data["directions"][0]
+    row["offer_ids"].reverse()
+
+    def load(tenant):
+        return _direction_prices(((path, json.dumps(data).encode()),), snapshot.bundle, tenant)
+
+    assert load("demo")[0].service_ids[0] == "one_stage"
+    row["service_ids"] = list(load("demo")[0].service_ids)
+    with pytest.raises(D2TenantSnapshotError, match="direction_price_config_invalid"):
+        load("demo")
+    data["version"] = 1
+    with pytest.raises(D2TenantSnapshotError, match="direction_price_config_invalid"):
+        load("another")

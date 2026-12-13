@@ -172,7 +172,7 @@ def load_d2_tenant_snapshot(client_id: str, *, clients_root: Path) -> D2TenantSn
         bundle = load_response_data_catalog_from_texts(texts)
     except (UnicodeDecodeError, ResponseSchemaLoadError) as exc:
         raise D2TenantSnapshotError(f"schema_load_failed:{exc}") from exc
-    _direction_prices(first, bundle)
+    _direction_prices(first, bundle, client_id)
     _commercial_contract(first, bundle, client_id)
     parsed_content: list[tuple[str, dict[str, object], str, tuple[D2AuthoredContentSection, ...]]] = []
     diagnostics: list[str] = []
@@ -187,6 +187,8 @@ def load_d2_tenant_snapshot(client_id: str, *, clients_root: Path) -> D2TenantSn
         parsed_content.append((ref, metadata, body, sections))
     metadata_by_ref = {ref: metadata for ref, metadata, _, _ in parsed_content}
     if client_id == "demo":
+        if any(fact.incompatible_with for fact in bundle.facts.values()):
+            raise D2TenantSnapshotError("demo_duplicate_compatibility_sources")
         for offer in bundle.offers:
             package = offer.package
             if package.includes or package.excludes:
@@ -274,6 +276,14 @@ def build_d2_bundle(snapshot: D2TenantSnapshot) -> ResponseDataCatalog:
 
 def build_d2_model_view(snapshot: D2TenantSnapshot) -> D2ModelView:
     bundle = build_d2_bundle(snapshot)
+    commercial = _commercial_contract(snapshot.files, bundle, snapshot.client_id)
+    if snapshot.client_id == "demo":
+        # The model catalog represents fact conflicts as links. Offer conflicts stay in D2.
+        for group in commercial.incompatibility_groups:
+            ids = [ref for ref in group.offer_or_fact_ids if ref in bundle.facts]
+            for ref in ids:
+                links = bundle.facts[ref].incompatible_with
+                links.extend(other for other in ids if other != ref and other not in links)
     return D2ModelView(
         client_id=snapshot.client_id,
         fingerprint=snapshot.fingerprint,
@@ -285,8 +295,8 @@ def build_d2_model_view(snapshot: D2TenantSnapshot) -> D2ModelView:
         clinic_policy_catalog_json=_clinic_policy_catalog_json(snapshot),
         brand_catalog=bundle.brands,
         published_terms=tuple(build_d2_published_offer_terms(offer=offer, source_client_id=snapshot.client_id) for offer in bundle.offers),
-        direction_prices=_direction_prices(snapshot.files, bundle),
-        commercial=_commercial_contract(snapshot.files, bundle, snapshot.client_id),
+        direction_prices=_direction_prices(snapshot.files, bundle, snapshot.client_id),
+        commercial=commercial,
     )
 
 
@@ -428,16 +438,27 @@ def _clinic_policy_catalog_json(snapshot: D2TenantSnapshot) -> str:
 
 
 def _direction_prices(
-    files: tuple[tuple[str, bytes], ...], bundle: ResponseDataCatalog,
+    files: tuple[tuple[str, bytes], ...], bundle: ResponseDataCatalog, client_id: str,
 ) -> tuple[D2DirectionPriceConfig, ...]:
     raw = dict(files).get("target_response/d2_direction_prices.json")
     if raw is None:
         return ()
-    try:
-        pack = D2DirectionPricePack.model_validate_json(raw)
-    except ValueError as exc:
-        raise D2TenantSnapshotError("direction_price_config_invalid") from exc
     offers = {offer.offer_id: offer for offer in bundle.offers}
+    try:
+        data = json.loads(raw)
+        if client_id == "demo" and data["version"] != 2:
+            raise ValueError("demo_direction_version")
+        if data["version"] == 2:
+            for row in data["directions"]:
+                if "service_ids" in row:
+                    raise ValueError("duplicate_direction_services")
+                ids = row["offer_ids"]
+                if not isinstance(ids, list):
+                    raise ValueError("invalid_offer_ids")
+                row["service_ids"] = list(dict.fromkeys(offers[i].service_id for i in ids))
+        pack = D2DirectionPricePack.model_validate(data)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise D2TenantSnapshotError("direction_price_config_invalid") from exc
     for direction in pack.directions:
         for service_id in direction.service_ids:
             service = bundle.services.get(service_id)

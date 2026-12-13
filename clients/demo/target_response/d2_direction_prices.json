@@ -1,14 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "directions": [
     {
       "topic_id": "implantation",
-      "service_ids": [
-        "classic",
-        "all_on_4",
-        "all_on_6",
-        "one_stage"
-      ],
       "offer_ids": [
         "classic.one_tooth.implantium",
         "all_on_4.jaw.implantium",
@@ -28,14 +22,6 @@
     },
     {
       "topic_id": "prosthetics",
-      "service_ids": [
-        "zirconia_crowns",
-        "removable_dentures",
-        "clasp_dentures",
-        "implant_supported_prosthetics",
-        "all_on_4",
-        "all_on_6"
-      ],
       "offer_ids": [
         "zirconia_crowns.default",
         "removable_dentures.jaw.partial",
@@ -54,11 +40,6 @@
     },
     {
       "topic_id": "restoration",
-      "service_ids": [
-        "classic",
-        "removable_dentures",
-        "zirconia_crowns"
-      ],
       "offer_ids": [
         "classic.one_tooth.implantium",
         "classic.one_tooth.impro",

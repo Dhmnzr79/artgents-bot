@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import shutil
+from datetime import datetime, timezone
+from unittest.mock import Mock
 from pathlib import Path
 
 import pytest
@@ -286,13 +288,18 @@ def test_demo_starter_prompts_preserved() -> None:
     ]
 
 
-def test_demo_welcome_promotion_reaches_public_config() -> None:
+def test_demo_welcome_promotion_reaches_public_config(monkeypatch) -> None:
+    clock = Mock()
+    monkeypatch.setattr("core.client_config_loader.datetime", clock)
+    clock.now.return_value = datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc)
     cfg = build_public_widget_config("demo")
     assert cfg["welcomePromotion"] == {
         "title": "До 15% на имплантацию",
         "subtitle": "При оплате в день обращения",
         "q": "Расскажите об условиях скидки до 15% на имплантацию при оплате в день обращения",
     }
+    clock.now.return_value = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    assert "welcomePromotion" not in build_public_widget_config("demo")
     nika = build_public_widget_config("nikadent")["welcomePromotion"]
     assert nika == _load_json(_NIKADENT / "widget_config.json")["welcomePromotion"]
     assert nika["title"] == "Бесплатная консультация"
@@ -303,3 +310,26 @@ def test_integration_valid_demo() -> None:
     out = validate_widget_integration_document(raw, client_id="demo")
     assert out["schemaVersion"] == 1
     assert "https://artgents.ru" in out["allowedOrigins"]
+
+
+def test_demo_banner_requires_valid_active_discount(tmp_path, monkeypatch):
+    _install_pack(monkeypatch, tmp_path, "demo")
+    _seed_valid_presentation(tmp_path)
+    relative = "target_response/pricebook/facts.json"
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True)
+    data = _load_json(_DEMO / relative)
+    promo = data["implant_same_day_discount"]
+    promo.update(active_from="2028-01-01", active_until="2028-01-31")
+    clock = Mock()
+    monkeypatch.setattr("core.client_config_loader.datetime", clock)
+    clock.now.return_value = datetime(2027, 12, 31, tzinfo=timezone.utc)
+    target.write_text(json.dumps(data), encoding="utf-8")
+    assert "welcomePromotion" not in build_public_widget_config("demo")
+    clock.now.return_value = datetime(2028, 1, 1, tzinfo=timezone.utc)
+    assert build_public_widget_config("demo")["welcomePromotion"]
+    promo["active"] = False
+    target.write_text(json.dumps(data), encoding="utf-8")
+    assert "welcomePromotion" not in build_public_widget_config("demo")
+    target.write_text("{}", encoding="utf-8")
+    assert "welcomePromotion" not in build_public_widget_config("demo")

@@ -30,7 +30,8 @@ def test_fact_source_changes_reach_ordinary_and_verified_click(http_env, transpo
     rows = {row["fact_id"]: row for row in original["facts"]}
     assert rows["implant_warranty"]["text_fact"] == data["implant_warranty"]["text_fact"]
     assert rows["implant_warranty"]["microfact_text"] == data["implant_warranty"]["microfact_text"]
-    for field in ("excluded_scope_text", "excluded_service_ids", "incompatible_with", "requested_display_policy"):
+    assert rows["installment_12"]["incompatible_with"] == ["implant_same_day_discount"]
+    for field in ("excluded_scope_text", "excluded_service_ids", "requested_display_policy"):
         assert rows["installment_12"][field] == data["installment_12"][field]
     assert rows["free_implant_consult"]["active_until"] == data["free_implant_consult"]["active_until"]
     provider.raw = json.dumps({"explanations": [{"request_id": "r1", "content_text": "Порядок обращения по гарантии."}]})

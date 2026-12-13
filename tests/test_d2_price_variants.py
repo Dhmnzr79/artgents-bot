@@ -118,7 +118,6 @@ def test_single_representative_topic_is_still_options(http_env):
         if isinstance(value, dict):
             if value.get('topic_id') == 'implantation':
                 value['offer_ids'] = ['classic.one_tooth.implantium']
-                value['service_ids'] = ['classic']
             for child in value.values():
                 narrow(child)
         elif isinstance(value, list):

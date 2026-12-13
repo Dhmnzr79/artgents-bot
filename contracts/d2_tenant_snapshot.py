@@ -37,7 +37,7 @@ class D2DirectionPriceConfig(ResponsePlanModel):
 
 
 class D2DirectionPricePack(ResponsePlanModel):
-    version: Literal[1]
+    version: Literal[1, 2]
     directions: tuple[D2DirectionPriceConfig, ...]
 
     @model_validator(mode="after")

@@ -2,6 +2,19 @@
 
 Checker is an independent, read-only review of one completed checkpoint.
 
+Use the project role [checker](../.codex/agents/checker.toml) in a fresh context.
+Read the approved requirements before the developer's conclusions. Reproduce
+relevant offline checks with isolated fixtures where allowed. Never request
+additional permissions or edit the implementation. If blocked, identify what
+was verified by inspection only and what evidence is still missing.
+
+For affected paths compare provider attempts per turn, input size on comparable
+requests (label characters versus tokens), tenant and privacy boundaries,
+commercial claims and their dates, prices and exclusions, source dependencies
+and duplication. Check onboarding impact and obsolete reachable paths where
+relevant. A mock proves wiring only. For process changes check configuration,
+instructions and references without running unrelated bot tests.
+
 ## Inputs
 
 The task must state the baseline, exact allowlist, acceptance criteria, intended tests, and

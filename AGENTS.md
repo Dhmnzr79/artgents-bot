@@ -3,6 +3,33 @@
 This file is the permanent workflow contract for Codex, Cursor, and human contributors.
 Task-specific acceptance criteria belong in the current task or PR, not here.
 
+## Artgents development team
+
+The owner decides product scope. Treat discussion and suggestions as exploration
+until approved. The main agent investigates, proposes, implements and verifies.
+Use docs/README.md to locate the current product, implementation and decisions.
+These roles run only during development. Never add them to the bot.
+
+- Before a significant product, marketing or architecture decision, delegate an
+  independent first look to **product-advisor** (.codex/agents/product-advisor.toml).
+  Start a fresh context without conversation history when available. Supply the
+  neutral question, baseline, constraints and primary sources. Withhold preferred
+  answers and earlier recommendations. The developer assesses the same question
+  independently. If the owner already decided, assess implementation risks within
+  that decision. Reuse an assessment for the same scope.
+- Present material disagreements in Russian with both arguments, evidence,
+  uncertainty and a way to resolve them. Distinguish an observation from a
+  conversion hypothesis. Record approved decisions and reasons in
+  docs/tasks/DEMO_D2_PRODUCT_DECISIONS.md. Park requested ideas in docs/IDEAS.md.
+- After significant implementation, delegate one fresh **checker** review
+  (.codex/agents/checker.toml) with the approved scope and evidence under the
+  cadence below. No automatic team round for small edits or ordinary chat.
+- If named dispatch is unavailable, give a separate agent the matching TOML
+  instructions explicitly. Disclose shared history or missing independent review.
+  Never call a self-review independent. Review roles have a read-only mandate.
+  Permissions are inherited. Use a read-only session if enforcement is needed.
+  Do not share secrets or private conversations. No extra agents by default.
+
 ## Deployment reality — non-negotiable
 
 **A demo bot is deployed on a VPS (owner confirmed 2026-10-13).** Real
@@ -93,7 +120,8 @@ small edit. Recheck it if the checkout, scope, baseline or foreign WIP changes.
   require separate agreement. First examine removal of the original cause.
   Established tenant, price, UI authenticity, medical and lead/privacy
   protections are requirements, not inherently unwanted complexity.
-- For D2 architecture questions consult Astra; its advice does not authorize
+- For D2 architecture questions the Product Advisor on Astra is the existing
+  Astra consultation. Its advice does not authorize
   product or responsibility changes. Stop only dependent work when a new owner
   decision is needed; discuss it in ordinary chat. Within agreed boundaries,
   perform routine technical work independently.
@@ -131,9 +159,8 @@ small edit. Recheck it if the checkout, scope, baseline or foreign WIP changes.
 ## Audit change-map discipline
 
 - Follow the owner-approved change map and its current task, in sequence.
-  For D2 the canonical map is `docs/tasks/DEMO_D2_DELIVERY_ROADMAP.md`,
-  section "Текущая очередь — owner GO 2026-10-13: документация и тесты";
-  the nearest task is `docs/tasks/DEMO_D2_INTERFACE_TASK.md`.
+  For D2 use the current entry of `docs/tasks/DEMO_D2_DELIVERY_ROADMAP.md`
+  and the owner's latest approved scope. Historical queues are not active tasks.
   Audit findings are proposals, not automatic implementation authority.
 - Do not independently change product behavior, architecture, agreed limits
   or task scope. Routine technical choices within the approved boundaries

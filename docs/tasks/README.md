@@ -3,9 +3,9 @@
 Не читать весь каталог или архив как очередь работ. Текущий вход —
 [docs/README](../README.md), для владельца — [поведение бота](../BOT_BEHAVIOR.md).
 
-- [Current Status](DEMO_D2_CURRENT_STATUS.md): локальные/deployed различия и реальные результаты.
-- [Delivery Roadmap](DEMO_D2_DELIVERY_ROADMAP.md): текущая очередь docs/tests, затем KB и отдельный deploy.
-- [Interface Task](DEMO_D2_INTERFACE_TASK.md): текущая карточка§60 и receipts нынешней чистки.
+- [Статус](DEMO_D2_CURRENT_STATUS.md) разграничивает локальные проверки и подтверждения выкладки.
+- [Дорожная карта](DEMO_D2_DELIVERY_ROADMAP.md) ведёт к текущему этапу. [Interface Task](DEMO_D2_INTERFACE_TASK.md) хранит октябрьские проверки.
+- [Full Context](FULL_CONTEXT_OPTIMIZATION.md) содержит результаты экспериментов, [идеи](../IDEAS.md) — вопросы на будущее.
 - [Execution Lock](DEMO_D2_EXECUTION_LOCK.md), [AGENTS](../../AGENTS.md),
   [Checker](../WORKFLOW_CHECKER.md): процесс и protections.
 - [Target Contract§3](DEMO_D2_TARGET_CONTRACT.md), [Product Decisions](DEMO_D2_PRODUCT_DECISIONS.md),

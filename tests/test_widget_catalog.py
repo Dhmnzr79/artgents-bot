@@ -150,9 +150,13 @@ def test_catalog_groups_reject_noncanonical_members(tmp_path,fault):
         offer_path.write_text(json.dumps(offer),encoding='utf-8')
     path.write_text(json.dumps(data),encoding='utf-8')
     from contracts.widget_catalog import WidgetCatalogNavigation
-    from core.response_schema_loader import load_response_schema_bundle
+    from core.response_schema_loader import load_response_data_catalog_from_texts
+    target = tmp_path / "demo/target_response"
+    bundle = load_response_data_catalog_from_texts({
+        p.relative_to(target).as_posix(): p.read_text(encoding="utf8") for p in target.rglob("*.json")
+    })
     with pytest.raises(ValueError,match='widget_catalog'):
-        WidgetCatalogNavigation.model_validate(data).bind('demo',load_response_schema_bundle(tmp_path/'demo/target_response'))
+        WidgetCatalogNavigation.model_validate(data).bind('demo',bundle)
 
 
 @pytest.mark.parametrize('fault',['foreign','unknown','inactive','duplicate','missing'])

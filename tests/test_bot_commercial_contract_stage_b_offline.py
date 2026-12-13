@@ -294,7 +294,7 @@ def test_detailed_installment_suppresses_matching_microfact() -> None:
 def test_price_microfacts_yaml_is_dormant_for_active_resolver(tmp_path: Path) -> None:
     offer = _offer("classic.one_tooth.implantium")
     assignments = load_price_microfact_assignments(_TARGET_ROOT)
-    assert "classic" in assignments
+    assert assignments == {}
     mutated = tmp_path / "price_microfacts.yaml"
     mutated.write_text(
         "version: 1\nservices:\n  classic:\n    - professional_whitening_discount\n",
@@ -310,7 +310,7 @@ def test_price_microfacts_yaml_is_dormant_for_active_resolver(tmp_path: Path) ->
     )
     changed = resolve_price_microfacts(
         bundle=_DEMO_BUNDLE,
-        target_root=mutated,
+        target_root=tmp_path,
         service_id="classic",
         displayed_offers=(offer,),
         authoritative_service_id="classic",

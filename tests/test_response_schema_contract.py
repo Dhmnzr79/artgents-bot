@@ -534,11 +534,11 @@ def test_fact_unexpected_aliases_remain_forbidden() -> None:
 
 
 def test_demo_and_nikadent_facts_load_with_catalog_label() -> None:
-    demo_root = Path("clients/demo/target_response")
+    from core.d2_tenant_snapshot import load_d2_tenant_snapshot
     nikadent_root = Path("clients/nikadent/target_response")
     from core.response_schema_loader import load_response_schema_bundle
 
-    demo = load_response_schema_bundle(demo_root)
+    demo = load_d2_tenant_snapshot("demo", clients_root=Path("clients")).bundle
     nikadent = load_response_schema_bundle(nikadent_root)
     for bundle in (demo, nikadent):
         for fact in bundle.facts.values():

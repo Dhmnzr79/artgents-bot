@@ -1,7 +1,5 @@
 {
   "version": 1,
-  "price_booster_packages": [],
-  "also_list_packages": [],
   "service_profiles": [
     {
       "service_id": "classic",

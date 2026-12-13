@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from core.d2_tenant_snapshot import D2TenantSnapshotError, build_d2_bundle, build_d2_model_view, load_d2_tenant_snapshot
-from tests.d2_ci_http import FakeProvider, http_env, raw, send
+from tests.d2_ci_http import FakeProvider, http_env, send
 
 
 def _copy_demo(tmp_path: Path, name: str = "demo") -> Path:
@@ -93,10 +93,10 @@ def test_d2_catalog_ignores_legacy_policies_without_fingerprint_or_prompt_change
     first = load_d2_tenant_snapshot("demo", clients_root=root)
     first_view = build_d2_model_view(first)
     first_messages = build_d2_d1r_messages(replace(_request(), model_view=first_view))
-    for name in ("marketing.yaml", "clinic_strategy.yaml"):
+    for name in ("marketing.yaml", "clinic_strategy.yaml", "price_microfacts.yaml"):
         path = root / "demo" / "target_response" / name
         if mode == "missing":
-            path.unlink()
+            assert not path.exists()
         else:
             path.write_bytes(b"\xffnot even UTF-8 or YAML")
 
@@ -122,13 +122,20 @@ def test_d2_catalog_ignores_legacy_policies_without_fingerprint_or_prompt_change
 @pytest.mark.parametrize("transport", ["json", "sse"])
 def test_legacy_policy_edits_preserve_price_replay_and_next_turn(http_env, transport):
     client, db, use, root = http_env
-    fake = use(FakeProvider(raw({"kind": "price", "request_id": "r1",
-                                "target": {"type": "service", "id": "classic"}})))
+    from core.demo_c2 import parse
+
+    class C2Fake(FakeProvider):
+        local_c2 = True
+
+        def generate(self, request):
+            return parse(super().generate(request), request)
+
+    fake = use(C2Fake('{"text":"","price":[{"service":"classic","brand":"implantium","count":1}]}'))
     first = send(client, transport, sid="kb2", request_id="price", q="Сколько стоит имплантация одного зуба?")
     assert "76" in first["answer"] and "200" in first["answer"]
-    assert "до 15%" in first["answer"]
+    assert "classic.one_tooth.implantium" in first["ui"]["projected_commercial_ids"]["price_offer_ids"]
     view = fake.inputs[0].model_view
-    for name in ("marketing.yaml", "clinic_strategy.yaml"):
+    for name in ("marketing.yaml", "clinic_strategy.yaml", "price_microfacts.yaml"):
         (root / "clients" / "demo" / "target_response" / name).write_bytes(b"\xffinvalid legacy")
     assert send(client, transport, sid="kb2", request_id="price",
                 q="Сколько стоит имплантация одного зуба?") == first

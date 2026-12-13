@@ -21,7 +21,7 @@ from contracts.service_consultation import validate_service_consultation_refs
 from contracts.target_response_policy import TargetResponsePolicyRequest
 from core.doctor_schema_loader import load_doctor_catalog
 from core.response_schema_kb_index import build_response_schema_kb_refs
-from core.response_schema_loader import load_response_schema_bundle
+from core.d2_tenant_snapshot import load_d2_tenant_snapshot
 from core.service_consultation_source import build_service_consultation_values
 from core.target_cached_full_context import build_target_cached_full_context
 from core.target_composer_request import materialize_target_composer_request
@@ -41,7 +41,7 @@ from core.target_spec_offline_response_package import (
 DEMO_ROOT = Path("clients/demo")
 TARGET_ROOT = DEMO_ROOT / "target_response"
 MD_ROOT = DEMO_ROOT / "md"
-BUNDLE = load_response_schema_bundle(TARGET_ROOT)
+BUNDLE = load_d2_tenant_snapshot("demo", clients_root=TARGET_ROOT.parent.parent).bundle
 DOCTORS = load_doctor_catalog(DEMO_ROOT / "doctor_catalog.json")
 _KB_REFS = build_response_schema_kb_refs(MD_ROOT)
 _DOCTOR_INDEX = DoctorCatalogExternalIndex(service_ids=tuple(BUNDLE.services), kb_refs=_KB_REFS)

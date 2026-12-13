@@ -237,7 +237,8 @@ def test_tenants_do_not_share_commercial_packages(tmp_path: Path) -> None:
 def test_legacy_marketing_lists_are_not_d2_authority(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = _copy_named(tmp_path, "demo")
     marketing = root / "demo" / "target_response" / "marketing.yaml"
-    payload = yaml.safe_load(marketing.read_text(encoding="utf-8"))
+    assert not marketing.exists()
+    payload = {"version": 1}
     payload["service_automatic_commercial"] = {
         "classic": {"price": {"ordered_promo_refs": [], "ordered_amplifier_refs": ["fact:tax_deduction"]}}
     }

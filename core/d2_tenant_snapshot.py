@@ -68,6 +68,9 @@ def _read_set(client_root: Path) -> tuple[tuple[str, bytes], ...]:
             raise D2TenantSnapshotError(f"required_path_missing:{path.name}")
     files: list[Path] = []
     for base, pattern in ((target, "*.json"), (target, "*.yaml"), (client_root / "md", "*.md")):
+        # Demo publishes its commercial catalog in JSON only.
+        if pattern == "*.yaml" and client_root.name == "demo":
+            continue
         if not base.is_dir():
             if base.name == "md":
                 raise D2TenantSnapshotError("required_path_missing:md")

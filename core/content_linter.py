@@ -353,6 +353,23 @@ def lint_client_pack(client_id: str) -> LintResult:
         )
         return result
 
+    if client_id == "demo":
+        # The same validation as readiness covers ordered plain Markdown and
+        # exact policy sections. Article frontmatter belongs to older packs.
+        from pathlib import Path
+        from core.d2_tenant_snapshot import (
+            build_d2_model_view, load_d2_tenant_snapshot, validate_d2_authored_content_refs,
+        )
+
+        try:
+            snapshot = load_d2_tenant_snapshot(client_id, clients_root=Path(md_root).parent.parent)
+            build_d2_model_view(snapshot)
+            for ref in validate_d2_authored_content_refs(snapshot):
+                result.issues.append(LintIssue("error", "missing_content_ref", ref, md_root))
+        except (ValueError, OSError, yaml.YAMLError) as exc:
+            result.issues.append(LintIssue("error", "invalid_demo_pack", str(exc), md_root))
+        return result
+
     paths = []
     for root, _, files in os.walk(md_root):
         for name in sorted(files):

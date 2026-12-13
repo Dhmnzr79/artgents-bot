@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from config import PRICE_SERVICE_MATCH_STRONG
-from contracts.response_schema import ResponseSchemaBundle, TargetService
+from contracts.response_schema import ResponseDataCatalog, ResponseSchemaBundle, TargetService
 from contracts.response_schema_refs import (
     ResponseSchemaExternalIndex,
     validate_response_schema_external_refs,
@@ -32,7 +32,7 @@ class TargetClientData:
     client_id: str
     pack_root: Path
     target_root: Path
-    bundle: ResponseSchemaBundle
+    bundle: ResponseDataCatalog
 
 
 def _infer_brand_group_from_country(country: str) -> str | None:
@@ -56,7 +56,7 @@ def client_pack_root(client_id: str | None) -> Path:
     return _REPO_ROOT / "clients" / pack
 
 
-def _service_catalog_dict(bundle: ResponseSchemaBundle) -> dict[str, dict[str, Any]]:
+def _service_catalog_dict(bundle: ResponseDataCatalog) -> dict[str, dict[str, Any]]:
     return {
         service_id: service.model_dump(mode="python")
         for service_id, service in bundle.services.items()
@@ -107,8 +107,16 @@ def _build_target_client_data(client_id: str) -> TargetClientData:
         raise FileNotFoundError(f"md_root_missing:{md_root}")
     if not target_root.is_dir():
         raise FileNotFoundError(f"target_root_missing:{target_root}")
-    bundle = load_response_schema_bundle(target_root)
-    _validate_external_refs(client_id=tenant, bundle=bundle, md_root=md_root)
+    if tenant == "demo":
+        from core.d2_tenant_snapshot import load_d2_tenant_snapshot, validate_d2_authored_content_refs
+
+        snapshot = load_d2_tenant_snapshot(tenant, clients_root=pack_root.parent)
+        if validate_d2_authored_content_refs(snapshot):
+            raise ValueError("invalid_demo_content_refs")
+        bundle = snapshot.bundle
+    else:
+        bundle = load_response_schema_bundle(target_root)
+        _validate_external_refs(client_id=tenant, bundle=bundle, md_root=md_root)
     return TargetClientData(
         client_id=tenant,
         pack_root=pack_root,

@@ -96,14 +96,22 @@ def load_client_topic_taxonomy(
     *,
     pack_hash: str | None = None,
 ) -> frozenset[str]:
-    """Return normalized topic names declared in client MD frontmatter."""
+    """Return the topic names owned by the resolved client pack."""
     md_dir = os.path.abspath(client_md_dir(client_id))
     key = _topic_cache_key(md_dir, pack_hash)
     with _TOPIC_CACHE_LOCK:
         cached = _TOPIC_CACHE.get(key)
         if cached is not None:
             return cached
-        topics = _load_topics_from_md_dir(md_dir)
+        pack = Path(md_dir).parent
+        if pack.name == "demo":
+            from core.d2_snapshot_sources import d2_canonical_topic_ids
+            from core.d2_tenant_snapshot import build_d2_model_view, load_d2_tenant_snapshot
+
+            snapshot = load_d2_tenant_snapshot(pack.name, clients_root=pack.parent)
+            topics = frozenset(d2_canonical_topic_ids(snapshot, build_d2_model_view(snapshot)))
+        else:
+            topics = _load_topics_from_md_dir(md_dir)
         _TOPIC_CACHE[key] = topics
         return topics
 

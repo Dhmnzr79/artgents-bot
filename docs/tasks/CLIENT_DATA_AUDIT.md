@@ -1,5 +1,112 @@
 # Клиентские данные Artgents. Что оставить, объединить и проверить
 
+## Где менять цены и условия Демо
+
+| Задача | Открыть |
+|---|---|
+| Цена, единица расчёта, состав и текст карточки | Выбрать предложение в таблице ниже |
+| Скидки, даты, рассрочка, гарантии, вычет, бесплатная консультация | [Условия клиники](../../clients/demo/target_response/pricebook/facts.json) |
+| Акция на первом экране, стартовые вопросы и меню страниц | [Экран виджета](../../clients/demo/widget_config.json) |
+| Разделы каталога, порядок, подписи и группы предложений | [Каталог виджета](../../clients/demo/target_response/widget_catalog.json) |
+| Состав обзора по направлению и порядок предложений в чате | [Обзоры цен](../../clients/demo/target_response/d2_direction_prices.json) |
+| Кнопки состава и оплаты для classic, пояснение о несовместимых условиях | [Правила карточек](../../clients/demo/target_response/d2_commercial.json) |
+| Названия услуг, варианты и синонимы | [Услуги](../../clients/demo/target_response/service_catalog.json) |
+| Темы услуг для диалога и меню страниц | [Темы](../../clients/demo/target_response/service_topics.json) |
+| Производители и синонимы марок имплантов | [Марки имплантов](../../clients/demo/target_response/brand_catalog.json) |
+| Объяснения для пациента | [База знаний](../../clients/demo/md/knowledge) |
+
+**Если меняется сумма.** Откройте нужный вариант ниже. В price у фиксированной
+цены меняют amount, у цены «от» — min_amount. Для поэтапной оплаты сверьте
+сумму payment_stages. Для костной пластики используется approved_text.
+Текст на карточке хранится в package.card_copy, состав для раскрытия — в
+package.includes и package.excludes. При смене комплектации сверьте оба
+представления, обязательные условия и текст базы знаний. Для кнопок важны
+также followups предложения и наличие соответствующих данных.
+
+**Если меняется акция.** В facts.json проверьте active, active_until, область
+применения и исключения, text_fact для консультации и microfact_text для карточки.
+При изменении несовместимости проверьте пояснение в d2_commercial.json.
+Первый экран редактируется отдельно в welcomePromotion, включая вопрос q.
+Смена срока в прайсе сама по себе не изменяет текст этой плашки.
+
+### Быстрый переход к 33 предложениям
+
+| Услуга | Файл предложения |
+|---|---|
+| Классическая имплантация | [Implantium](../../clients/demo/target_response/pricebook/services/classic.one_tooth.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/classic.one_tooth.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json) |
+| Одномоментная имплантация | [Implantium](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.nobel.json) |
+| Имплантация All-on-4 | [Implantium](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.nobel.json) |
+| Имплантация All-on-6 | [Implantium](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.nobel.json) |
+| Временные зубы на имплантах | [Карточка](../../clients/demo/target_response/pricebook/services/temporary_teeth.default.json) |
+| Костная пластика | [Без открытой цены](../../clients/demo/target_response/pricebook/services/bone_graft.default.json) |
+| Синус-лифтинг | [Закрытый синус-лифтинг](../../clients/demo/target_response/pricebook/services/sinus_lift.one_site.closed.json) · [Открытый синус-лифтинг](../../clients/demo/target_response/pricebook/services/sinus_lift.one_site.open.json) |
+| Скуловая имплантация | [Карточка](../../clients/demo/target_response/pricebook/services/zygomatic_implants.default.json) |
+| Птеригоидные импланты | [Карточка](../../clients/demo/target_response/pricebook/services/pterygoid_implants.default.json) |
+| Протезирование на имплантах | [Карточка](../../clients/demo/target_response/pricebook/services/implant_supported_prosthetics.default.json) |
+| Коронки из диоксида циркония | [Карточка](../../clients/demo/target_response/pricebook/services/zirconia_crowns.default.json) |
+| Бюгельные протезы | [Карточка](../../clients/demo/target_response/pricebook/services/clasp_dentures.default.json) |
+| Съёмное протезирование | [Полный съёмный протез](../../clients/demo/target_response/pricebook/services/removable_dentures.jaw.full.json) · [Частичный съёмный протез](../../clients/demo/target_response/pricebook/services/removable_dentures.jaw.partial.json) |
+| Лечение кариеса | [Карточка](../../clients/demo/target_response/pricebook/services/caries.default.json) |
+| Лечение пульпита | [Карточка](../../clients/demo/target_response/pricebook/services/pulpitis.default.json) |
+| Лечение зубов | [Карточка](../../clients/demo/target_response/pricebook/services/teeth_treatment.default.json) |
+| Удаление зуба | [Сложное удаление зуба](../../clients/demo/target_response/pricebook/services/tooth_extraction.complex.json) · [Обычное удаление зуба](../../clients/demo/target_response/pricebook/services/tooth_extraction.default.json) |
+| Лечение пародонтита | [Карточка](../../clients/demo/target_response/pricebook/services/periodontitis.default.json) |
+| Профессиональное отбеливание | [Карточка](../../clients/demo/target_response/pricebook/services/professional_whitening.default.json) |
+| Виниры E-max | [Карточка](../../clients/demo/target_response/pricebook/services/veneers.default.json) |
+| Элайнеры для выравнивания зубов | [Карточка](../../clients/demo/target_response/pricebook/services/aligners.default.json) |
+| КТ (компьютерная томография) | [Карточка](../../clients/demo/target_response/pricebook/services/tomography.default.json) |
+
+### Остальные файлы в папке Демо
+
+| Файл | Назначение |
+|---|---|
+| [brand.yaml](../../clients/demo/brand.yaml) | Логотип, аватар и цвета виджета |
+| [clinic_policies.yaml](../../clients/demo/clinic_policies.yaml) | Контакты, ограничения и ссылки на точные ответы клиники |
+| [features.yaml](../../clients/demo/features.yaml) | Режим Демо, функции, доступ и ограничения |
+| [lead_config.yaml](../../clients/demo/lead_config.yaml) | Настройки заявок |
+| [tone.yaml](../../clients/demo/tone.yaml) | Тексты заявок и подписи кнопок записи |
+| [ui.yaml](../../clients/demo/ui.yaml) | Уточнения, ответ вне темы, подписи объёма и бесплатной записи |
+| [video_catalog.yaml](../../clients/demo/video_catalog.yaml) | Ресурсы для видео и медиапрокси. Автопоказ по старым статьям выключен |
+| [widget_integration.json](../../clients/demo/widget_integration.json) | Подключение виджета и разрешённые источники запросов |
+
+## Демо · коммерческие файлы после e751f0f
+
+Упрощение архитектуры. Раньше проверка прайса и чтение справочника Демо
+требовали старые правила маркетинга и выбора вариантов. Переводим их на
+каталог D2. Убираем из Демо marketing.yaml, clinic_strategy.yaml и
+price_microfacts.yaml. Правила других клиентов остаются в их пакетах.
+Владелец цен и состава — прайс, условий акций — facts.json. Решение о
+применимости и выводе карточки остаётся в коде по §3 целевого контракта.
+
+Итог локальной проверки 13 декабря 2026 года. Удалены три прежних YAML,
+пустые списки усилителей, устаревшие подсказки и флаги, включая повторное
+обещание бесплатного осмотра и вычета. Архив md.zip удалён по просьбе
+владельца. В текущем Демо остаются девять файлов в корне и шесть в
+target_response, плюс папки с базой и прайсом.
+
+- Системное сообщение C2 (39 379 символов), текст базы (25 356), каталог
+  без версии и все 33 предложения совпали с e751f0f. Версия Демо обновилась.
+  Для НикаДент и demo_medical совпали и версии. Код проверки прайса и
+  справочники Демо читают данные D2. Проверка содержания использует тот же
+  снимок и проверяет порядок файлов, наличие текста и ссылки на правила.
+- Основная выборка из 133 локальных проверок прошла с учётом перепроверки
+  чтения тем. Проверки прайса и пакета Демо, проверка содержимого трёх
+  клиентов и независимая ревизия прошли. Платных вызовов не было.
+- 1 409 релизных тестов собраны, полный прогон CI не выполнялся. Во всём
+  репозитории до и после собрано по 8 702 теста и осталось по 10 ошибок
+  сбора в тех же модулях. Старые эксперименты с обязательными marketing и
+  strategy, включая target_runtime_client_context и evals/v5, не поддерживают
+  новый пакет Демо и не участвуют в запросах D2. У demo_medical отдельная
+  старая проверка прайса всё ещё ожидает clinic_strategy.yaml, как и до работ.
+  Живой виджет и VPS в этой проверке не участвовали.
+
+---
+
+## Архив проверок
+
+Ниже — состояние на указанные коммиты. Имена удалённых файлов и старые
+рекомендации сохранены для истории. Для текущей правки используйте карту выше.
+
 ## Демо · переход с a6c7117 на тематические файлы
 
 Упрощение архитектуры по §3 DEMO_D2_TARGET_CONTRACT. Вместо отдельного чтения

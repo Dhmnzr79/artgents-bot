@@ -12,24 +12,12 @@ postgres_events:
 situation:
   enabled: true
 
-price_symptom_consult:
-  enabled: true
-
 booking_date_defer:
   enabled: true
-
-messaging:
-  free_consultation: true
 
 ingress:
   strict: true
 
-# Brand filter + budget anchor for BRAND_FILTER_ON (demo: classic one-tooth brands)
-brand_money:
-  enabled: true
-  budget_anchor_service_id: classic
-
-# Stage 5a: deterministic numeric fact safety (demo only until eval green)
 verifier_gate:
   numeric_fact:
     enabled: true

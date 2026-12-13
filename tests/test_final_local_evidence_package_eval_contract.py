@@ -39,7 +39,7 @@ from contracts.service_consultation import validate_service_consultation_refs  #
 from contracts.target_response_policy import TargetResponsePolicyRequest  # noqa: E402
 from core.doctor_schema_loader import load_doctor_catalog  # noqa: E402
 from core.response_schema_kb_index import build_response_schema_kb_refs  # noqa: E402
-from core.response_schema_loader import load_response_schema_bundle  # noqa: E402
+from core.d2_tenant_snapshot import load_d2_tenant_snapshot  # noqa: E402
 from core.service_consultation_source import build_service_consultation_values  # noqa: E402
 from core.target_cached_full_context import build_target_cached_full_context  # noqa: E402
 from core.target_composer_request import materialize_target_composer_request  # noqa: E402
@@ -137,7 +137,7 @@ def test_matrix_builder_input_refs_use_only_real_canonical_ids() -> None:
     deliberately-fake fact ids in the no_matching_fact class, which must NOT resolve)."""
 
     target_root = _REPO_ROOT / "clients" / "demo" / "target_response"
-    bundle = load_response_schema_bundle(target_root)
+    bundle = load_d2_tenant_snapshot("demo", clients_root=target_root.parent.parent).bundle
     doctors = load_doctor_catalog(_REPO_ROOT / "clients" / "demo" / "doctor_catalog.json")
     real_offer_ids = {o.offer_id for o in bundle.offers}
     real_fact_ids = set(bundle.facts)
@@ -409,7 +409,7 @@ def test_audit_document_no_client_pack_change_disclosed() -> None:
 _DEMO_ROOT = _REPO_ROOT / "clients" / "demo"
 _TARGET_ROOT = _DEMO_ROOT / "target_response"
 _MD_ROOT = _DEMO_ROOT / "md"
-_BUNDLE = load_response_schema_bundle(_TARGET_ROOT)
+_BUNDLE = load_d2_tenant_snapshot("demo", clients_root=_TARGET_ROOT.parent.parent).bundle
 _DOCTORS = load_doctor_catalog(_DEMO_ROOT / "doctor_catalog.json")
 _KB_REFS = build_response_schema_kb_refs(_MD_ROOT)
 _DOCTOR_INDEX = DoctorCatalogExternalIndex(service_ids=tuple(_BUNDLE.services), kb_refs=_KB_REFS)

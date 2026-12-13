@@ -7,7 +7,6 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-import yaml
 
 import app as app_module
 import config
@@ -15,7 +14,6 @@ from core.one_call_client_pack_identity import compute_client_pack_hash
 from core.one_call_envelope_protocol import dumps_production_envelope
 from core.one_call_price_microfacts import resolve_price_microfacts
 from core.one_call_prompt_contract import ONE_CALL_PROMPT_CONTRACT_VERSION
-from core.response_schema_loader import load_response_schema_bundle
 from core.sales_fast_widget_runtime import run_sales_fast_widget_turn
 from core.service_consultation_source import build_service_consultation_values
 from core.target_client_data import load_target_client_data
@@ -168,11 +166,12 @@ def test_consultation_values_no_longer_loaded_from_demo_services() -> None:
     assert values == ()
 
 
-def test_price_microfacts_assignments_exist_for_top_services() -> None:
-    raw = yaml.safe_load(_MICROFACTS_PATH.read_text(encoding="utf-8"))
-    services = raw["services"]
-    assert services["all_on_4"][:2] == ["installment_12", "implant_same_day_discount"]
-    assert services["professional_whitening"] == ["professional_whitening_discount"]
+def test_demo_uses_offer_facts_without_microfact_assignments() -> None:
+    assert not _MICROFACTS_PATH.exists()
+    offers = [offer for offer in _DEMO_BUNDLE.offers if offer.service_id == "all_on_4"]
+    assert offers and all({"installment_12", "implant_same_day_discount"} <= set(o.fact_refs)
+                          for o in offers)
+    assert "professional_whitening" in _DEMO_BUNDLE.facts["professional_whitening_discount"].allowed_service_ids
 
 
 def test_prompt_contract_version_bumped_for_cleanup() -> None:
@@ -180,7 +179,7 @@ def test_prompt_contract_version_bumped_for_cleanup() -> None:
 
 
 def test_facts_bundle_loads_microfact_text_field() -> None:
-    bundle = load_response_schema_bundle(_TARGET_ROOT)
+    bundle = _DEMO_BUNDLE
     assert bundle.facts["installment_12"].microfact_text is not None
 
 

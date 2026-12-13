@@ -1,4 +1,3 @@
-# Соответствует video_key в frontmatter md (напр. implantation__faq__pain.md).
 videos:
   pain-doctor-explains:
     title: Комментарий врача

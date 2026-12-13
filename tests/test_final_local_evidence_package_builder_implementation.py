@@ -50,7 +50,7 @@ from contracts.target_response_policy import TargetResponsePolicyRequest  # noqa
 from contracts.target_response_spec import TargetResponseSpec  # noqa: E402
 from core.doctor_schema_loader import load_doctor_catalog  # noqa: E402
 from core.response_schema_kb_index import build_response_schema_kb_refs  # noqa: E402
-from core.response_schema_loader import load_response_schema_bundle  # noqa: E402
+from core.d2_tenant_snapshot import load_d2_tenant_snapshot  # noqa: E402
 from core.service_consultation_source import build_service_consultation_values  # noqa: E402
 from core.target_cached_full_context import build_target_cached_full_context  # noqa: E402
 from core.target_composer_request import (  # noqa: E402
@@ -888,7 +888,7 @@ def test_43_no_client_pack_files_touched() -> None:
 DEMO_ROOT = Path("clients/demo")
 _TARGET_ROOT = DEMO_ROOT / "target_response"
 _MD_ROOT = DEMO_ROOT / "md"
-_BUNDLE = load_response_schema_bundle(_TARGET_ROOT)
+_BUNDLE = load_d2_tenant_snapshot("demo", clients_root=_TARGET_ROOT.parent.parent).bundle
 _DOCTORS = load_doctor_catalog(DEMO_ROOT / "doctor_catalog.json")
 _KB_REFS = build_response_schema_kb_refs(_MD_ROOT)
 _DOCTOR_INDEX = DoctorCatalogExternalIndex(service_ids=tuple(_BUNDLE.services), kb_refs=_KB_REFS)

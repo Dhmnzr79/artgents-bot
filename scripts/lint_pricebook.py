@@ -126,7 +126,12 @@ def lint_client(client_dir: Path) -> tuple[list[str], list[str]]:
         return errors, warnings
 
     try:
-        bundle = load_response_schema_bundle(target_root)
+        if client_dir.name == "demo":
+            from core.d2_tenant_snapshot import load_d2_tenant_snapshot
+
+            bundle = load_d2_tenant_snapshot("demo", clients_root=client_dir.parent).bundle
+        else:
+            bundle = load_response_schema_bundle(target_root)
     except Exception as exc:
         errors.append(f"{target_root}: load failed: {exc}")
         return errors, warnings

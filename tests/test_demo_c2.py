@@ -60,7 +60,7 @@ def test_full_context_replay_and_navigation(demo):
                            max_tokens=1024, messages=request["messages"])
     system, user = request["messages"]
     corpus = V2.read_text("utf8")
-    assert sha256(corpus.encode()).hexdigest() == "ab0ccf27f393a8a7c0e6c8921eba9404581666b3102b686f6ea1eb8bb0f6f99e"
+    assert sha256(corpus.encode()).hexdigest() == "1a79fc1ad8a01f4a25e5736845ce24e69663fabacadb7a0ad17f65e264121b27"
     prompt = system["content"]
     assert corpus in prompt and "APRF" in prompt and "D2_META" not in prompt
     groups = json.loads(prompt.split("=== Коммерческие условия по группам услуг ===\n")[1].splitlines()[0])

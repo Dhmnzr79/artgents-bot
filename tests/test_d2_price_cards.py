@@ -69,14 +69,18 @@ def test_card_details_are_exact_authored_offer_data_and_match_written_details(ht
         assert stage["label"] in text
         assert f'{stage["amount"]:,}'.replace(',', '\u00a0') in text
         assert not stage.get("timing_text") or stage["timing_text"] in text
-    for aspect, data in [("includes", row["includes"]), ("stages", row["stages"])]:
+    assert row["card_copy"] == authored["package"]["card_copy"]
+    for aspect, data in [("includes", row["card_copy"]), ("stages", row["stages"])]:
         if not data: continue
         fake.raw = raw({"kind":"price_detail", "request_id":"r1", "price_detail_aspect":aspect})
         response = post(client, request_id="detail-"+aspect, q="Уточните состав или оплату")
         assert response.status_code == 200
         with D2DialogueStore(db) as store:
             detail = store.read_latest_completion(SessionKey(client_id="demo",sid="cp6a")).response.resolved.d2_price_detail_blocks[0]
-            assert list(getattr(detail.rows[0], aspect)) == data
+            if aspect == "includes":
+                assert detail.rows[0].includes.model_dump(mode="json") == data
+            else:
+                assert list(detail.rows[0].stages) == data
 
 
 @pytest.mark.parametrize("transport", ["json", "sse"])

@@ -167,13 +167,20 @@ export function renderPriceBody(bubble, message, {clientId, isDisabled, onSelect
       if (compactPrice) {
         card.classList.add('clinic-price-card--compact');
         card.dataset.priceTenant=clientId;
-        renderCompactBody(card,row);
+        renderCompactBody(card,row,clientId);
         continue;
       }
-      if(row.includes?.length)addItems(detail('includes','Что входит в стоимость','layers'),row.includes);
-      if(row.excludes?.length)addItems(detail('excludes','Оплачивается отдельно','wallet'),row.excludes);
-      const terms=[...new Set(row.condition_texts||[])].filter(term=>term!==row.scope_text&&!(row.excludes||[]).includes(term));
-      if(terms.length)addItems(detail('conditions','Условия и преимущества','info'),terms);
+      if(clientId==='demo' && row.card_copy?.paragraphs?.length){
+        const section=detail('includes','Что входит в стоимость','layers');
+        for(const text of row.card_copy.paragraphs)addText(section,text);
+        const conditions=extraConditions(row);
+        if(conditions.length)addItems(detail('conditions','Условия и преимущества','info'),conditions);
+      }else{
+        if(row.includes?.length)addItems(detail('includes','Что входит в стоимость','layers'),row.includes);
+        if(row.excludes?.length)addItems(detail('excludes','Оплачивается отдельно','wallet'),row.excludes);
+        const terms=[...new Set(row.condition_texts||[])].filter(term=>term!==row.scope_text&&!(row.excludes||[]).includes(term));
+        if(terms.length)addItems(detail('conditions','Условия и преимущества','info'),terms);
+      }
       if(row.stages?.length){
         const el=detail('payment','Порядок оплаты','clock');
         for(const line of row.stages){
@@ -312,7 +319,12 @@ function renderPackageFields(card, row) {
   }
 }
 
-function renderCompactBody(card, row) {
+function extraConditions(row) {
+  const shown=new Set(row.card_copy.paragraphs.map(p=>p.replaceAll('**','')));
+  return (row.condition_texts||[]).filter(text=>!shown.has(text));
+}
+
+function renderCompactBody(card, row, clientId) {
   if(row.card_copy){
     for(const text of row.card_copy.paragraphs){
       const node=paragraph(card,'');
@@ -322,6 +334,9 @@ function renderCompactBody(card, row) {
           const emphasis=document.createElement('strong');emphasis.textContent=value;node.append(emphasis);
         }else node.append(value);
       });
+    }
+    if(clientId==='demo'){
+      for(const text of extraConditions(row))paragraph(card,text);
     }
   }else renderPackageFields(card,row);
   if (!row.stages?.length) return;

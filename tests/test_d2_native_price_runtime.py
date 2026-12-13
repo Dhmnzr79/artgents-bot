@@ -81,7 +81,8 @@ def test_card_mixed_followup_tab_and_replay(http_env, transport, monkeypatch):
     assert [r["offer_id"] for r in cards(tab)[0]["price"]["rows"]] == ["classic.one_tooth.nobel"]
     assert len(wire.calls) == 4
     detail = click(client, tab, "price_detail:includes", request_id="detail", transport=transport)
-    assert "В стоимость" in detail["answer"]
+    copy = cards(tab)[0]["price"]["rows"][0]["card_copy"]
+    assert copy["paragraphs"] and all(detail["answer"].count(p) == 1 for p in copy["paragraphs"])
     assert len(wire.calls) == 4
     send(client, transport, request_id="after", q="Это всё включено?")
     assert "classic.one_tooth.nobel" in wire.calls[4]["messages"][1]["content"]

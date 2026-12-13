@@ -187,6 +187,14 @@ def load_d2_tenant_snapshot(client_id: str, *, clients_root: Path) -> D2TenantSn
         parsed_content.append((ref, metadata, body, sections))
     metadata_by_ref = {ref: metadata for ref, metadata, _, _ in parsed_content}
     if client_id == "demo":
+        for offer in bundle.offers:
+            package = offer.package
+            if package.includes or package.excludes:
+                raise D2TenantSnapshotError("demo_duplicate_package_sources")
+            if offer.active and offer.price.mode != "no_public_price" and (
+                not package.card_copy or not package.card_copy.paragraphs
+            ):
+                raise D2TenantSnapshotError("demo_price_copy_missing")
         groups = service_topic_groups(first)
         service_topics = {}
         for topic, ids in groups.items():

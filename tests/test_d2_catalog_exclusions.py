@@ -41,19 +41,28 @@ def test_exclusions_have_one_display_source_and_remain_in_plain_history(http_env
     row=card['price']['rows'][0]
     filename = service if tenant == 'demo' and service in ('classic', 'one_stage') else offer_id
     authored=json.loads((root/f'clients/{tenant}/target_response/pricebook/services/{filename}.json').read_text(encoding='utf-8'))
-    assert row['offer_id']==offer_id and row['excludes']==authored['package']['excludes']
-    assert row['includes']==authored['package']['includes']
+    assert row['offer_id']==offer_id
+    if tenant == 'demo':
+        assert not row['includes'] and not row['excludes']
+        assert row['card_copy'] == authored['package']['card_copy']
+        for paragraph in row['card_copy']['paragraphs']:
+            assert body['answer'].count(paragraph) == 1
+    else:
+        assert row['excludes']==authored['package']['excludes']
+        assert row['includes']==authored['package']['includes']
     for line in row['excludes']:
         assert not any(line.casefold() in text.casefold() for text in row['condition_texts'])
         assert body['answer'].count('- '+line)==1
     price_paragraph=next(block for block in body['answer'].split('\n\n') if row['price_display_text'] in block)
     assert price_paragraph.endswith(row['scope_text'] or row['price_display_text'])
     assert all(text not in price_paragraph for text in row['condition_texts'])
-    if row['condition_texts']:
+    if row['condition_texts'] and tenant != 'demo':
         assert 'Условия и преимущества:\n' in body['answer']
     with D2DialogueStore(db) as store:
         context=completed_context(store,SessionKey(client_id=tenant,sid=sid))
     history=context.ordinary.dialogue_pairs[-1].assistant_text
+    if tenant == 'demo':
+        assert all(history.count(p) == 1 for p in row['card_copy']['paragraphs'])
     assert all(history.count('- '+line)==1 for line in row['excludes'])
     restored=client.post('/api/widget-session',json=dict(client_id=tenant,sid=sid)).get_json()
     assert restored['current']['answer']==body['answer']
@@ -88,6 +97,11 @@ def test_all_current_price_rows_keep_conditions_out_of_price_paragraph(monkeypat
                 expected+=' — '+(row.price_display_text if row.mode=='no_public_price' else f'**{row.price_display_text}**')
                 if row.scope_text:expected+=' '+row.scope_text
                 assert price_paragraph==expected
+                if folder.name == 'demo' and row.card_copy:
+                    assert all(text.count(p) == 1 for p in row.card_copy.paragraphs)
+                    assert all(text.count(stage) == 1 for stage in row.stages)
+                    count += 1
+                    continue
                 for heading,items in [('В стоимость входят',row.includes),('Отдельно оплачиваются / не входят',row.excludes),
                     ('Условия и преимущества',row.condition_texts),('Этапы оплаты',row.stages)]:
                     if items:assert heading+':\n'+'\n'.join('- '+line for line in items) in text

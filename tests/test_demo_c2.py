@@ -128,6 +128,24 @@ def test_group_rejects_bad_price_data(fault):
         load_response_data_catalog_from_texts(texts)
 
 
+@pytest.mark.parametrize("fault", ["empty", "duplicate"])
+def test_demo_requires_one_authored_composition(tmp_path, fault):
+    import shutil
+    from pathlib import Path
+    from core.d2_tenant_snapshot import D2TenantSnapshotError, load_d2_tenant_snapshot
+
+    shutil.copytree(Path(__file__).resolve().parents[1] / "clients/demo", tmp_path / "demo")
+    file = tmp_path / "demo/target_response/pricebook/services/classic.json"
+    data = json.loads(file.read_text("utf-8"))
+    if fault == "empty":
+        data["package"]["card_copy"]["paragraphs"] = []
+    else:
+        data["package"]["includes"] = ["Старое описание"]
+    file.write_text(json.dumps(data), "utf-8")
+    with pytest.raises(D2TenantSnapshotError, match="demo_price_copy_missing|demo_duplicate_package_sources"):
+        load_d2_tenant_snapshot("demo", clients_root=tmp_path)
+
+
 def test_demo_offer_buttons_match_active_profiles():
     from pathlib import Path
     from contracts.response_plan import SessionKey
@@ -150,11 +168,26 @@ def test_demo_offer_buttons_match_active_profiles():
         assert {r.reply_id for r in replies} == {f"price_detail:{k}" for k in expected}
 
 
+@pytest.mark.parametrize("stream", [False, True])
+def test_authored_package_keeps_independent_per_tooth_notice(demo, stream):
+    result = demo.ask(dict(text="", price=[dict(service="classic", brand="implantium", count=3)]),
+                      stream=stream)
+    row = next(p for p in result["ui"]["body_parts"] if p["kind"] == "price_card")["price"]["rows"][0]
+    note, = row["condition_texts"]
+    assert "за один зуб" in note and result["answer"].count(note) == 1
+    assert all(result["answer"].count(p) == 1 for p in row["card_copy"]["paragraphs"])
+
+
 def test_detail_is_from_single_current_receipt(demo):
     first = demo.ask(dict(text="", price=[dict(service="all_on_4", brand="implantium")]))
     assert offers(first) == ["all_on_4.jaw.implantium"]
     answer = demo.ask(dict(text="", price=[dict(detail="includes")]), q="Что входит?")
     assert D2_OPERATION_FAILURE_TEXT not in answer["answer"] and "Implantium" in answer["answer"]
+    row = next(p for p in first["ui"]["body_parts"] if p["kind"] == "price_card")["price"]["rows"][0]
+    assert not row["includes"] and not row["excludes"]
+    for text in row["card_copy"]["paragraphs"]:
+        assert first["answer"].count(text) == answer["answer"].count(text) == 1
+    assert all(s in answer["answer"] for s in ("2–3 дня", "3–6 месяцев", "КТ", "отдельно"))
     stages = demo.ask(dict(text="", price=[dict(detail="stages")]), q="А этапы?")
     assert "этап" in stages["answer"].lower()
     assert len(demo.calls) == 3 and "₽" not in demo.calls[-1]["messages"][1]["content"]

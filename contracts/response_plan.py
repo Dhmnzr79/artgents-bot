@@ -485,7 +485,7 @@ class D2FrozenPriceDetailRow(ResponsePlanModel):
     service_id: NonBlankStr
     service_name: NonBlankStr
     label: NonBlankStr
-    includes: tuple[NonBlankStr, ...] = ()
+    includes: tuple[NonBlankStr, ...] | PriceCardCopy = ()
     excludes: tuple[NonBlankStr, ...] = ()
     stages: tuple[NonBlankStr, ...] = ()
     missing: bool = False
@@ -505,7 +505,13 @@ class D2FrozenPriceDetailBlock(ResponsePlanModel):
             raise ValueError("d2_price_detail_service_mismatch")
         if any(row.source_client_id != self.source_client_id for row in self.rows):
             raise ValueError("d2_price_detail_owner_mismatch")
+        if any(isinstance(row.includes, PriceCardCopy) for row in self.rows) and any(
+            row.includes and not isinstance(row.includes, PriceCardCopy) for row in self.rows
+        ):
+            raise ValueError("d2_price_detail_mixed_formats")
         for row in self.rows:
+            if isinstance(row.includes, PriceCardCopy) and (not row.includes.paragraphs or row.excludes):
+                raise ValueError("d2_price_detail_copy_invalid")
             if row.missing and (row.includes or row.excludes or row.stages):
                 raise ValueError("d2_price_detail_missing_has_data")
             if not row.missing and (

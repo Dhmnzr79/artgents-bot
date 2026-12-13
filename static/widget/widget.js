@@ -1805,7 +1805,8 @@ export function mountWidget(root, config, { pagePath } = {}) {
       if (isCaseGalleryReply(clientId, it)) return false;
       if (String(it.ref).startsWith("price_select:") && cardRows.length) return false;
       if (String(it.ref).startsWith("volume:") && m.volumeNavigation) return false;
-      if (it.ref === "price_detail:includes" && cardRows.some(row => row.includes?.length)) return false;
+      if (it.ref === "price_detail:includes" && cardRows.some(row => row.includes?.length ||
+          (clientId === "demo" && row.card_copy?.paragraphs?.length))) return false;
       if (it.ref === "price_detail:stages" && cardRows.some(row => row.stages?.length)) return false;
       return true;
     });

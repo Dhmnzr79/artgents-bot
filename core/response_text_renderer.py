@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contracts.response_schema import PriceCardCopy
 from contracts.response_plan import (
     D2FrozenPriceRow, D2FrozenPriceBlock, ResolvedResponsePlan,
     ResponseTextPart, ResponsePriceCardPart,
@@ -25,9 +26,14 @@ def render_response_text(plan: ResolvedResponsePlan, *, include_lead: bool = Tru
                 # Match the sections available on the selected widget card.
                 # Overview alternatives have no expanded package sections.
                 row = part.price.rows[0]
+                conditions = row.condition_texts
+                if row.source_client_id == "demo" and row.card_copy:
+                    texts.extend(row.card_copy.paragraphs)
+                    shown = {p.replace("**", "") for p in row.card_copy.paragraphs}
+                    conditions = tuple(c for c in conditions if c not in shown)
                 for heading, lines in (("В стоимость входят", row.includes if include_card_details else ()),
                                        ("Отдельно оплачиваются / не входят", row.excludes),
-                                       ("Условия и преимущества", row.condition_texts),
+                                       ("Условия и преимущества", conditions),
                                        ("Этапы оплаты", row.stages if include_card_details else ())):
                     if lines:
                         texts.append(heading + ":\n" + "\n".join("- " + line for line in lines))
@@ -206,6 +212,17 @@ def _render_d2_price_detail(detail, parts: list[str]) -> None:
                     "Для этого варианта порядок оплаты не указан."
                     if row.missing else "Оплата по этапам:\n" + "\n".join(f"- {line}" for line in row.stages)
                 )
+        return
+    if any(isinstance(row.includes, PriceCardCopy) for row in rows):
+        if all(row.includes == rows[0].includes for row in rows):
+            parts.extend(rows[0].includes.paragraphs)
+        else:
+            for row in rows:
+                parts.append(f"**{row.label}**")
+                if row.missing:
+                    parts.append("Для этого варианта состав не указан.")
+                else:
+                    parts.extend(row.includes.paragraphs)
         return
     complete = tuple(row for row in rows if not row.missing)
     common_includes = tuple(

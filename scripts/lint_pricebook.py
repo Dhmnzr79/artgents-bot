@@ -32,8 +32,8 @@ def _normalize_package_item(value: str) -> str:
     return value.strip().casefold()
 
 
-_DEMO_STAGE_A_EXCLUDES: dict[str, tuple[str, ...]] = {
-    "classic": ("КТ при необходимости", "временная коронка"),
+_DEMO_SEPARATE_CHARGES: dict[str, tuple[str, ...]] = {
+    "classic": ("КТ", "если она понадобится", "временная коронка"),
     "one_stage": ("КТ", "лечение воспаления по показаниям", "временная коронка"),
     "all_on_4": ("КТ", "костная пластика по показаниям"),
     "all_on_6": ("КТ", "костная пластика по показаниям"),
@@ -76,19 +76,23 @@ def _lint_offer_payment_stages(bundle) -> list[str]:
     return errors
 
 
-def _lint_demo_stage_a_excludes(bundle, client_id: str) -> list[str]:
+def _lint_demo_separate_charges(bundle, client_id: str) -> list[str]:
     if client_id != "demo":
         return []
     errors: list[str] = []
     for offer in bundle.offers:
-        expected = _DEMO_STAGE_A_EXCLUDES.get(offer.service_id)
+        expected = _DEMO_SEPARATE_CHARGES.get(offer.service_id)
         if expected is None:
             continue
-        actual = tuple(offer.package.excludes)
-        if actual != expected:
+        copy = offer.package.card_copy
+        if not copy or not any(
+            "оплачиваются отдельно" in paragraph.casefold()
+            and all(item.casefold() in paragraph.casefold() for item in expected)
+            for paragraph in copy.paragraphs
+        ):
             errors.append(
                 f"target_response/pricebook/services · {offer.offer_id}: "
-                f"expected excludes {expected!r}, got {actual!r}"
+                f"missing separate charges {expected!r}"
             )
     return errors
 
@@ -139,7 +143,7 @@ def lint_client(client_dir: Path) -> tuple[list[str], list[str]]:
     if not bundle.offers:
         errors.append(f"{target_root}/pricebook/services: no offers")
     errors.extend(_lint_offer_payment_stages(bundle))
-    errors.extend(_lint_demo_stage_a_excludes(bundle, client_dir.name))
+    errors.extend(_lint_demo_separate_charges(bundle, client_dir.name))
     errors.extend(_lint_mandatory_exclusion_compat(bundle))
     errors.extend(_lint_pricing_md(client_dir / "md"))
     return errors, warnings

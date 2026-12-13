@@ -12,6 +12,8 @@ def build_d2_published_offer_terms(*, offer: TargetOffer, source_client_id: str)
     scope = (offer.package.price_scope_label or "").strip()
     if scope and scope != offer.package.label:
         terms.append(scope)
+    if source_client_id == "demo" and offer.package.card_copy:
+        terms.extend(offer.package.card_copy.paragraphs)
     terms.extend(item for item in offer.package.includes if item != offer.package.label)
     terms.extend(item for item in offer.package.excludes if item != offer.package.label)
     for stage in offer.payment_stages or ():

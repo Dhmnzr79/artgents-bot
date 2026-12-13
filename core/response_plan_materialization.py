@@ -74,7 +74,7 @@ from contracts.response_plan_materialization import (
     SelectedOfferTrace,
 )
 from core.d2_price_offer import (
-    build_d2_price_offer_row, d2_payment_stage_texts, d2_offer_variant_label,
+    build_d2_price_offer_row, d2_card_copy, d2_payment_stage_texts, d2_offer_variant_label,
 )
 from core.target_offer_extent_applicability import offer_applies_to_extent
 from contracts.response_plan_post_composer import PostComposerSelectionPlan, ResponseSituationDelta
@@ -934,14 +934,18 @@ def resolve_d2_operations(
 _PRICE_DETAIL_LABELS = {"includes": "Что входит", "stages": "Этапы оплаты"}
 
 
-def _d2_price_detail_available(offer: TargetOffer, aspect: str) -> bool:
+def _d2_price_detail_available(offer: TargetOffer, aspect: str, client_id: str) -> bool:
     if not any(item.id == aspect and item.action == "price_aspect" for item in offer.followups):
         return False
-    return _d2_price_detail_has_data(offer, aspect)
+    return _d2_price_detail_has_data(offer, aspect, client_id)
 
 
-def _d2_price_detail_has_data(offer: TargetOffer, aspect: str) -> bool:
-    return bool(offer.package.includes) if aspect == "includes" else bool(offer.payment_stages)
+def _d2_price_detail_has_data(offer: TargetOffer, aspect: str, client_id: str) -> bool:
+    if aspect == "stages":
+        return bool(offer.payment_stages)
+    if client_id == "demo":
+        return bool(offer.package.card_copy and offer.package.card_copy.paragraphs)
+    return bool(offer.package.includes)
 
 
 def _d2_price_detail_ui(
@@ -974,7 +978,7 @@ def _d2_price_detail_ui(
                 and selected_action.aspect == aspect)
         ):
             continue
-        if not all(_d2_price_detail_available(offer, aspect) for offer in offers if offer is not None):
+        if not all(_d2_price_detail_available(offer, aspect, sources.session_key.client_id) for offer in offers if offer is not None):
             continue
         reply_id = f"price_detail:{aspect}"
         replies.append(UiQuickReplyCandidate(
@@ -1037,14 +1041,17 @@ def _d2_price_detail_block(
         service = bundle.services[offer.service_id]
         variant = d2_offer_variant_label(bundle, offer)
         label = f"{service.name} — {variant}" if variant else service.name
-        available = _d2_price_detail_has_data(offer, part.price_detail_aspect)
+        client_id = sources.session_key.client_id
+        available = _d2_price_detail_has_data(offer, part.price_detail_aspect, client_id)
+        composition = available and part.price_detail_aspect == "includes"
         stages = d2_payment_stage_texts(offer) if available and part.price_detail_aspect == "stages" else ()
         rows.append(D2FrozenPriceDetailRow(
             source_client_id=sources.session_key.client_id,
             offer_id=offer.offer_id, service_id=offer.service_id,
             service_name=service.name, label=label,
-            includes=tuple(offer.package.includes) if available and part.price_detail_aspect == "includes" else (),
-            excludes=tuple(offer.package.excludes) if available and part.price_detail_aspect == "includes" else (),
+            includes=(d2_card_copy(offer) if client_id == "demo" else tuple(offer.package.includes))
+            if composition else (),
+            excludes=tuple(offer.package.excludes) if composition else (),
             stages=stages, missing=not available,
         ))
     return D2FrozenPriceDetailBlock(

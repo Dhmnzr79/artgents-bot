@@ -10,7 +10,7 @@ from core.prod_readiness import evaluate_allowed_client_registry
 from core.one_call_prompt_contract import ONE_CALL_PROMPT_CONTRACT_VERSION
 from core.d2_tenant_snapshot import (
     d2_clients_root, load_d2_tenant_snapshot, build_d2_model_view,
-    validate_d2_authored_content_refs,
+    knowledge_directory, validate_d2_authored_content_refs,
 )
 from logging_setup import log_json
 
@@ -37,7 +37,7 @@ def run_startup_check(logger: logging.Logger) -> None:
 
     total_md_files = 0
     for cid in client_ids:
-        md_dir = clients_root / cid / "md"
+        md_dir = knowledge_directory(clients_root / cid)
 
         if not os.path.isdir(md_dir):
             logger.error("startup_check_failed: md dir missing for %s: %s", cid, md_dir)

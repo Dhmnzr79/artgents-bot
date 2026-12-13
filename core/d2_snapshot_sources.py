@@ -586,6 +586,13 @@ def build_d2_manual_contact_terminal_response(
     )
 
 
+def _policy_answer(snapshot: D2TenantSnapshot, row: dict) -> str:
+    def read_md(name):
+        return dict(snapshot.files)["md/" + name].decode("utf-8")
+
+    return resolve_policy_text(row, None if snapshot.client_id == "demo" else read_md)
+
+
 def d2_authored_policy_answers(snapshot: D2TenantSnapshot) -> dict[str, str]:
     raw = _clinic_policies_raw(snapshot).get("policies")
     if not isinstance(raw, dict):
@@ -594,7 +601,7 @@ def d2_authored_policy_answers(snapshot: D2TenantSnapshot) -> dict[str, str]:
     for key, body in raw.items():
         if not isinstance(key, str) or not isinstance(body, dict):
             continue
-        answer = resolve_policy_text(body, lambda name: dict(snapshot.files)["md/" + name].decode("utf-8"))
+        answer = _policy_answer(snapshot, body)
         if isinstance(answer, str) and answer.strip():
             out[key] = answer.strip()
     return out
@@ -614,7 +621,7 @@ def _authored_service_alternative(
         requested = str(row.get("requested_service_id") or "").strip()
         if requested != service_id:
             continue
-        approved = resolve_policy_text(row, lambda name: dict(snapshot.files)["md/" + name].decode("utf-8"))
+        approved = _policy_answer(snapshot, row)
         alt_raw = row.get("alternative_service_ids")
         alts = (
             [str(item).strip() for item in alt_raw if str(item).strip()]
@@ -773,7 +780,7 @@ def build_d2_brand_policy_response(
     for row in raw:
         if not isinstance(row, dict) or row.get("requested_brand_id") != brand_id:
             continue
-        text = resolve_policy_text(row, lambda name: dict(snapshot.files)["md/" + name].decode("utf-8"))
+        text = _policy_answer(snapshot, row)
         if isinstance(text, str) and text.strip():
             return _d2_code_owned_answer(session_key=session_key, text=text.strip(), route="ANSWER",
                 source_results=(D2SourceResult(source_ref=f"brand_policy:{brand_id}", outcome="answered"),))

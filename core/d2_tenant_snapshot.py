@@ -35,6 +35,10 @@ class D2TenantSnapshotError(ValueError):
     pass
 
 
+def knowledge_directory(pack_root: Path) -> Path:
+    return pack_root / "md/knowledge" if pack_root.name == "demo" else pack_root / "md"
+
+
 def d2_clients_root() -> Path:
     """One configured pack root for dialogue, startup and readiness."""
     return Path(os.getenv("D2_CLIENTS_ROOT") or Path(__file__).resolve().parents[1] / "clients")
@@ -373,14 +377,17 @@ def _clinic_policy_catalog_json(snapshot: D2TenantSnapshot) -> str:
         parsed = yaml.safe_load(raw.decode("utf-8"))
     except (UnicodeDecodeError, yaml.YAMLError) as exc:
         raise D2TenantSnapshotError("clinic_policy_catalog_invalid") from exc
-    validate_policy_text_refs(parsed, lambda name: dict(snapshot.files)["md/" + name].decode("utf-8"))
+    demo = snapshot.client_id == "demo"
+    validate_policy_text_refs(parsed, None if demo else lambda name: dict(snapshot.files)["md/" + name].decode("utf-8"))
     policies = parsed.get("policies") if isinstance(parsed, dict) else None
     rows: list[dict[str, str]] = []
     if isinstance(policies, dict):
         for policy_id, body in sorted(policies.items()):
-            ref = body.get("text_ref") if isinstance(body, dict) else None
-            if isinstance(policy_id, str) and policy_id.strip() and isinstance(ref, str) and ref.strip():
-                rows.append({"policy_id": policy_id, "text_ref": ref})
+            if isinstance(policy_id, str) and policy_id.strip():
+                row = {"policy_id": policy_id}
+                if not demo:
+                    row["text_ref"] = body["text_ref"]
+                rows.append(row)
     brand_rows: list[dict[str, str]] = []
     raw_brands = parsed.get("brand_alternatives") if isinstance(parsed, dict) else None
     if isinstance(raw_brands, list):
@@ -388,9 +395,11 @@ def _clinic_policy_catalog_json(snapshot: D2TenantSnapshot) -> str:
             if not isinstance(body, dict):
                 continue
             brand_id = body.get("requested_brand_id")
-            ref = body.get("text_ref")
-            if isinstance(brand_id, str) and brand_id.strip() and isinstance(ref, str) and ref.strip():
-                brand_rows.append({"brand_id": brand_id.strip(), "text_ref": ref})
+            if isinstance(brand_id, str) and brand_id.strip():
+                row = {"brand_id": brand_id.strip()}
+                if not demo:
+                    row["text_ref"] = body["text_ref"]
+                brand_rows.append(row)
     service_rows: list[dict[str, object]] = []
     raw_services = parsed.get("service_alternatives") if isinstance(parsed, dict) else None
     if isinstance(raw_services, list):
@@ -403,8 +412,7 @@ def _clinic_policy_catalog_json(snapshot: D2TenantSnapshot) -> str:
                 continue
             ids = list(dict.fromkeys(item.strip() for item in alternatives
                 if isinstance(item, str) and item.strip() and item.strip() != requested.strip()))[:2]
-            ref = body.get("text_ref")
-            if ids and isinstance(ref, str) and ref.strip():
+            if ids:
                 service_rows.append({"requested_service_id": requested.strip(), "alternative_service_ids": ids})
     contact = parsed.get("contact") if isinstance(parsed, dict) else None
     branch_rows: list[dict[str, object]] = []

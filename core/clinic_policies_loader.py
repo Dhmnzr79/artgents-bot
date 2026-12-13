@@ -51,7 +51,12 @@ def _policies_path(client_id: str) -> str:
 
 
 def resolve_policy_text(row: dict, read_md) -> str:
-    """Read one explicit tenant MD section; never fall back to inline YAML."""
+    """The pack selects its sole source before reading the row."""
+    if read_md is None:
+        answer = row.get("answer")
+        if not isinstance(answer, str) or not answer.strip() or row.keys() & {"text_ref", "approved_text", "note"}:
+            raise ValueError("demo_policy_answer_invalid")
+        return answer.strip()
     if any(key in row for key in ("answer", "approved_text", "note")):
         raise ValueError("policy_inline_text_forbidden")
     ref = row.get("text_ref")
@@ -95,6 +100,8 @@ def validate_policy_text_refs(raw: dict, read_md) -> None:
 
 
 def _policy_md_reader(path):
+    if Path(path).parent.name == "demo":
+        return None
     root = (Path(path).parent / "md").resolve()
     def read(filename):
         target = (root / filename).resolve()

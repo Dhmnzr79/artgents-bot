@@ -16,31 +16,31 @@ policies:
       - "детям"
       - "малыш"
       - "несовершеннолет"
-    text_ref: clinic__info__policies.md#no_pediatric_dentistry
+    answer: "Мы работаем только со взрослыми пациентами — детскую стоматологию в клинике не ведём. Если вопрос по взрослому лечению — подскажу по услугам клиники."
 
   no_oms:
     triggers:
       - "омс"
       - "полис омс"
       - "по омс"
-    text_ref: clinic__info__policies.md#no_oms
+    answer: "По полису ОМС мы не работаем — лечение идёт на платной основе. Могу подсказать по стоимости и условиям оплаты."
 
   no_dms:
     triggers:
       - "дмс"
       - "полис дмс"
       - "по дмс"
-    text_ref: clinic__info__policies.md#no_dms
+    answer: "По ДМС напрямую не работаем — оплата по договору с клиникой (наличные, карта, рассрочка). Подробности по оплате могу подсказать отдельно."
 
 service_alternatives:
   - requested_service_id: braces
     alternative_service_ids:
       - aligners
-    text_ref: clinic__info__policies.md#braces
+    answer: "Брекеты мы не устанавливаем. Для выравнивания зубов в клинике используются элайнеры."
 
 brand_alternatives:
   - requested_brand_id: osstem
-    text_ref: clinic__info__policies.md#brendy
+    answer: "Osstem в ассортименте нет. Работаем с Implantium, Impro и Nobel Biocare — могу рассказать про отличия систем и ориентиры по стоимости «под ключ»."
 
 service_not_offered_template: >-
   К сожалению, услугу «{requested_service}» в нашей клинике не оказываем.

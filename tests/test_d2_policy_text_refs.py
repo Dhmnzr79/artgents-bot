@@ -1,4 +1,4 @@
-"""One captured MD source for ordinary context and code-owned action refusals."""
+"""One captured policy source for ordinary context and code-owned action refusals."""
 import json
 import shutil
 from pathlib import Path
@@ -50,18 +50,17 @@ def test_captured_text_survives_disk_edit_and_new_snapshot_sees_edit(tmp_path):
     shutil.copytree(Path("clients/demo"), root / "demo")
     first = load_d2_tenant_snapshot("demo", clients_root=root)
     before = d2_authored_policy_answers(first)["no_oms"]
-    path = root / "demo/md/clinic__info__policies.md"
-    changed = "По ОМС не принимаем. Это обновлённый текст из MD."
+    path = root / "demo/clinic_policies.yaml"
+    changed = "По ОМС не принимаем. Это обновлённый текст из YAML."
     path.write_text(path.read_text(encoding="utf-8").replace(before, changed), encoding="utf-8")
     assert d2_authored_policy_answers(first)["no_oms"] == before
     second = load_d2_tenant_snapshot("demo", clients_root=root)
     assert d2_authored_policy_answers(second)["no_oms"] == changed
     assert second.fingerprint != first.fingerprint
     view = build_d2_model_view(second)
-    assert changed in next(doc.display_text for doc in second.content
-                           if doc.content_ref == "clinic__info__policies.md")
+    assert changed not in view.approved_md_corpus
     catalog = json.loads(view.clinic_policy_catalog_json)
-    assert {"policy_id": "no_oms", "text_ref": "clinic__info__policies.md#no_oms"} in catalog["policies"]
+    assert {"policy_id": "no_oms"} in catalog["policies"]
     assert changed not in view.clinic_policy_catalog_json
 
 
@@ -72,12 +71,12 @@ def test_captured_text_survives_disk_edit_and_new_snapshot_sees_edit(tmp_path):
     ("no_oms", {"payment_scheme": "oms", "payment_scheme_intent": "requested_payment"}),
     ("no_dms", {"payment_scheme": "dms", "payment_scheme_intent": "requested_payment"}),
 ])
-def test_md_owns_refusal_and_history_without_price_or_booking(http_env, transport, kind, policy, fields):
+def test_yaml_owns_refusal_and_history_without_price_or_booking(http_env, transport, kind, policy, fields):
     client, _, use, tmp = http_env
-    path = tmp / "clients/demo/md/clinic__info__policies.md"
+    path = tmp / "clients/demo/clinic_policies.yaml"
     rules = yaml.safe_load((tmp / "clients/demo/clinic_policies.yaml").read_text(encoding="utf-8"))
     text = path.read_text(encoding="utf-8")
-    before = resolve_policy_text(rules["policies"][policy], lambda _: text)
+    before = rules["policies"][policy]["answer"]
     expected = before + " Подробности уточните в клинике."
     path.write_text(text.replace(before, expected), encoding="utf-8")
     if kind == 'price':
@@ -106,10 +105,10 @@ def test_md_owns_refusal_and_history_without_price_or_booking(http_env, transpor
 
 
 @pytest.mark.parametrize("tenant", ["demo", "nikadent"])
-def test_all_authored_rows_resolve_without_inline_copies(tenant):
+def test_all_authored_rows_resolve_from_single_source(tenant):
     root = Path("clients") / tenant
     data = yaml.safe_load((root / "clinic_policies.yaml").read_text(encoding="utf-8"))
-    validate_policy_text_refs(data, lambda name: (root / "md" / name).read_text(encoding="utf-8"))
+    validate_policy_text_refs(data, None if tenant == "demo" else lambda name: (root / "md" / name).read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("transport", ["json", "sse"])
@@ -117,12 +116,12 @@ def test_all_authored_rows_resolve_without_inline_copies(tenant):
     ("service_alternatives", "braces", None),
     ("brand_alternatives", "classic", "osstem"),
 ])
-def test_unavailable_price_uses_md_without_creating_offer(http_env, transport, group, service, brand):
+def test_unavailable_price_uses_yaml_without_creating_offer(http_env, transport, group, service, brand):
     client, _, use, tmp = http_env
-    path = tmp / "clients/demo/md/clinic__info__policies.md"
+    path = tmp / "clients/demo/clinic_policies.yaml"
     data = yaml.safe_load((tmp / "clients/demo/clinic_policies.yaml").read_text(encoding="utf-8"))
     text = path.read_text(encoding="utf-8")
-    old = resolve_policy_text(data[group][0], lambda _: text)
+    old = data[group][0]["answer"]
     expected = "Этот вариант в клинике недоступен. Уточните альтернативы у администратора."
     path.write_text(text.replace(old, expected), encoding="utf-8")
     fields = {'brand_id': brand} if brand else {}
@@ -156,3 +155,10 @@ def test_broken_policy_ref_fails_before_provider_without_booking(http_env, trans
     assert fake.inputs == []
     with session_client_scope("demo"):
         assert mem_get("bad-ref").get("lead_intent") != "collecting_name"
+
+
+@pytest.mark.parametrize("row", [{}, {"answer": " "}, {"answer": 42}, {"text_ref": "file.md#key"},
+                                {"answer": "ok", "text_ref": "file.md#key"}])
+def test_demo_requires_one_yaml_answer(row):
+    with pytest.raises(ValueError, match="demo_policy_answer_invalid"):
+        resolve_policy_text(row, None)

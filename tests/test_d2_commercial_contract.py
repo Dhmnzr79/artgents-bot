@@ -10,6 +10,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from tests.d2_ci_http import bind_copied_tenant
 import yaml
 
 from core.d2_tenant_snapshot import D2TenantSnapshotError, build_d2_model_view, load_d2_tenant_snapshot
@@ -215,10 +216,7 @@ def test_tenants_do_not_share_commercial_packages(tmp_path: Path) -> None:
         config = json.loads(widget.read_text(encoding="utf-8"))
         config.pop("pageMenus", None)
         widget.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
-        nav = root / tenant / "target_response" / "widget_catalog.json"
-        data = json.loads(nav.read_text(encoding="utf-8"))
-        data["client_id"] = tenant
-        nav.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        bind_copied_tenant(root / tenant, tenant)
     payload = _read_commercial(root, "clinic_b")
     _with_packages(payload)
     payload["price_booster_packages"][0]["package_id"] = "clinic_b_only_booster"

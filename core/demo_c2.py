@@ -66,17 +66,13 @@ def messages(request, today):
     if view.client_id != "demo" or request.context.session_key.client_id != "demo" or request.known_task:
         raise ValueError("c2_invalid_request")
     catalog, facts = _catalogs(view, today)
-    policies = json.loads(view.clinic_policy_catalog_json)
-    for section in ("policies", "brand_policies"):
-        for rule in policies.get(section, []):
-            rule.pop("text_ref", None)
     directions = [d.model_dump(mode="json", include={"topic_id", "service_ids"})
                   for d in view.direction_prices]
     system = "\n\n".join((
         INSTRUCTIONS,
         "=== Услуги ===\n" + _json(catalog),
         "=== Коммерческие условия по группам услуг ===\n" + _json(facts),
-        "=== CLINIC_BUSINESS_POLICIES ===\n" + _json(policies),
+        "=== CLINIC_BUSINESS_POLICIES ===\n" + view.clinic_policy_catalog_json,
         "=== D2_DIRECTION_PRICES ===\n" + _json(directions),
         "=== BRAND_CATALOG ===\n" + view.brand_catalog.model_dump_json(),
         "=== APPROVED_MD_CORPUS ===\n" + view.approved_md_corpus,

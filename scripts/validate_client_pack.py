@@ -15,10 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.clinic_policies_loader import validate_policy_text_refs  # noqa: E402
 from core.d2_tenant_snapshot import (  # noqa: E402
     D2TenantSnapshotError, load_d2_tenant_snapshot, build_d2_model_view,
-    validate_d2_authored_content_refs,
+    knowledge_directory, validate_d2_authored_content_refs,
 )
 from contracts.widget_config import (  # noqa: E402
     WidgetConfigValidationError,
@@ -81,7 +80,7 @@ def validate_client_pack(
             if path.exists():
                 errors.append(f"{path.relative_to(pack_root).as_posix()}: legacy_mirror_forbidden")
 
-    md_root = rel("md")
+    md_root = knowledge_directory(pack_root)
     if not md_root.is_dir():
         errors.append("md/: directory_missing")
     elif not any(md_root.glob("*.md")) and not scaffold:
@@ -193,10 +192,6 @@ def validate_client_pack(
     policies_path = rel("clinic_policies.yaml")
     if policies_path.is_file():
         raw = yaml.safe_load(policies_path.read_text(encoding="utf-8")) or {}
-        try:
-            validate_policy_text_refs(raw, lambda name: (md_root / name).read_text(encoding="utf-8"))
-        except ValueError as exc:
-            errors.append(f"clinic_policies.yaml: {exc}")
         contact = raw.get("contact") if isinstance(raw.get("contact"), dict) else {}
         errors.extend(
             validate_clinic_contact_section(

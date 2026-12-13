@@ -49,7 +49,7 @@ def test_demo_links_and_price_overview_remain_distinct():
     policies = yaml.safe_load(dict(snapshot.files)['clinic_policies.yaml'])
     assert not any('osstem' in row.get('match_keywords', []) for row in policies['service_alternatives'])
     assert json.loads(view.clinic_policy_catalog_json)["brand_policies"] == [
-        {"brand_id": "osstem", "text_ref": "clinic__info__policies.md#brendy"}
+        {"brand_id": "osstem"}
     ]
 
 

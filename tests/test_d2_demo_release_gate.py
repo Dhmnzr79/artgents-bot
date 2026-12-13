@@ -12,7 +12,6 @@ import pytest
 import yaml
 from core.d2_live_provider import D2HttpProvider
 from core.d2_dialogue_store import D2DialogueStore
-from core.clinic_policies_loader import resolve_policy_text
 from contracts.response_plan import SessionKey
 from session import session_client_scope, mem_get, set_situation_pending
 from tests.test_widget_booking_form import form_payload
@@ -165,7 +164,7 @@ def test_policy_text_ref_guards_current_price_and_booking(demo_gate_env,transpor
     client,_,use,tmp=demo_gate_env
     root=tmp/"clients/demo"
     rules=yaml.safe_load((root/"clinic_policies.yaml").read_text(encoding="utf-8"))
-    expected=resolve_policy_text(rules["policies"][policy],lambda name:(root/"md"/name).read_text(encoding="utf-8"))
+    expected=rules["policies"][policy]["answer"]
     if kind=="price":wire=Transport(message(None,price("caries",**fields)),message(expected))
     else:wire=Transport(message(reply(actions=[action("start_booking",**fields)])))
     use(D2HttpProvider(transport=wire))
@@ -183,7 +182,7 @@ def test_policy_text_ref_guards_current_price_and_booking(demo_gate_env,transpor
 def test_missing_policy_text_ref_fails_before_provider(demo_gate_env,transport):
     client,_,use,tmp=demo_gate_env
     path=tmp/"clients/demo/clinic_policies.yaml"
-    rules=yaml.safe_load(path.read_text(encoding="utf-8"));rules["policies"]["no_oms"]["text_ref"]="clinic__info__policies.md#missing"
+    rules=yaml.safe_load(path.read_text(encoding="utf-8"));del rules["policies"]["no_oms"]["answer"]
     path.write_text(yaml.safe_dump(rules,allow_unicode=True),encoding="utf-8")
     wire=Transport();use(D2HttpProvider(transport=wire))
     response=(post if transport=="json" else post_sse)(client,q="Условия лечения")

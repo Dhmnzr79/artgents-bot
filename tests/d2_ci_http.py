@@ -1,5 +1,6 @@
 """Current D2 HTTP migration helpers, with actual published UI actions."""
 import json
+import yaml
 from pathlib import Path
 
 from tests.test_d2_http_contract import FakeProvider, http_env, post, post_sse, sse_events
@@ -8,6 +9,17 @@ from core.d2_live_provider import build_d2_d1r_messages
 
 def bind_copied_tenant(pack, tenant):
     """Author ownership in a synthetic copied pack; runtime still validates it."""
+    if tenant != "demo" and (pack / "md/knowledge").is_dir():
+        # A non-Demo fixture needs its own MD-backed policy source.
+        rules = pack / "clinic_policies.yaml"
+        data = yaml.safe_load(rules.read_text(encoding="utf-8"))
+        rows = [*data["policies"].values(), *data["service_alternatives"], *data["brand_alternatives"]]
+        sections = []
+        for i, row in enumerate(rows):
+            sections.append(f"### Rule {{#rule{i}}}\n{row.pop('answer')}")
+            row["text_ref"] = f"policies.md#rule{i}"
+        (pack / "md/policies.md").write_text("\n\n".join(sections), encoding="utf-8")
+        rules.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     for filename in ("widget_catalog.json", "d2_commercial.json"):
         path = Path(pack) / "target_response" / filename
         if path.exists():

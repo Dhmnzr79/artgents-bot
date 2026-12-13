@@ -1,5 +1,32 @@
 # Клиентские данные Artgents. Что оставить, объединить и проверить
 
+## Демо · утверждённые ответы на базе 4a66e32
+
+Упрощение по §3 DEMO_D2_TARGET_CONTRACT. Пять ссылок из YAML на якоря
+служебного Markdown → пять готовых ответов в [правилах Демо](../../clients/demo/clinic_policies.yaml).
+Код по-прежнему применяет правила и выдаёт проверенный текст для запросов
+цены и записи. Убираем чтение разделов Markdown для этих ответов и очистку
+ссылок при отправке запроса C2. У других клиентов остаются ссылки.
+Модель получает идентификаторы правил и связи услуг без копий ответов.
+
+Все пять ответов перенесены дословно. Проверки при запуске, проверка
+готовности и валидатор пакета используют md/knowledge для Демо.
+Системное сообщение C2 содержит 37 255 символов. Проверки прайса,
+пакета и контента прошли. Основная выборка — 139 успешных тестов и
+20 прежних падений. В проверке копий клиентов — 35 успешных и 8 прежних
+падений, выборки частично пересекаются. Проверка изоляции пройдена.
+
+В Chrome 13 декабря выполнены 12 вызовов Qwen без Thinking, два диалога
+по три хода и шесть одиночных вопросов. Вход 123 917 токенов, из них
+70 400 прочитано из кеша, выход 1 358. Среднее время получения ответа
+виджетом 2,34 с. Пять ответов содержали сообщение об ошибке, два открыли
+форму без просьбы о записи. Разбор detail, clarify и open_lead, поведение
+off_topic и перенос предложения после смешанного ответа требуют отдельной
+работы. Поведение после серии не менялось.
+
+Ниже приведена история этапов. Ссылки на прежний служебный Markdown
+Демо описывают состояние до переноса в YAML.
+
 ## Демо · техническая очистка C2 на базе ddccb42
 
 Упрощение по §3 DEMO_D2_TARGET_CONTRACT. В локальных /ask и /ask/stream
@@ -749,7 +776,7 @@ V2 без завершающих пробельных символов сокр�
 | [clinic__info__contacts.md](../../clients/demo/md/clinic__info__contacts.md) | contacts · clinic | — | callback / 0 | 6 |
 | [clinic__info__first_visit.md](../../clients/demo/md/clinic__info__first_visit.md) | info · clinic | — | booking / 2 | 1 |
 | [clinic__info__payment_terms.md](../../clients/demo/md/clinic__info__payment_terms.md) | info · clinic | tax_deduction, installment_12, payment_stages, fixed_price | callback / 0 | 9 |
-| [clinic__info__policies.md](../../clients/demo/md/clinic__info__policies.md) | info · clinic | — | callback / 0 | 4 |
+| [Ответы перенесены в YAML](../../clients/demo/clinic_policies.yaml) | info · clinic | — | callback / 0 | 4 |
 | [clinic__info__promo__free_implant_consult.md](../../clients/demo/md/clinic__info__promo__free_implant_consult.md) | info · clinic | free_implant_consult | booking / 0 | 2 |
 | [clinic__info__promo__implant_same_day_discount.md](../../clients/demo/md/clinic__info__promo__implant_same_day_discount.md) | info · clinic | implant_same_day_discount | booking / 0 | 3 |
 | [clinic__info__promo__professional_whitening_discount.md](../../clients/demo/md/clinic__info__promo__professional_whitening_discount.md) | info · clinic | professional_whitening_discount | booking / 0 | 3 |

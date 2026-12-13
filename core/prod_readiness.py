@@ -13,7 +13,7 @@ from core.alibaba_openai_transport_policy import (
 from core.client_config_loader import ExplicitPackClientIdError, require_explicit_pack_client_id
 from core.d2_tenant_snapshot import (
     d2_clients_root, load_d2_tenant_snapshot, build_d2_model_view,
-    validate_d2_authored_content_refs,
+    knowledge_directory, validate_d2_authored_content_refs,
 )
 
 _FORBIDDEN_RUNTIME_CLIENT_IDS = frozenset({"default", "_template"})
@@ -33,7 +33,7 @@ def _invalid_allowed_client_id(client_id: str) -> str | None:
     pack_root = (clients_root / cid).resolve()
     if pack_root.parent != clients_root:
         return "allowed_client_pack_invalid"
-    md_dir = pack_root / "md"
+    md_dir = knowledge_directory(pack_root)
     if not os.path.isdir(md_dir):
         return "allowed_client_pack_missing"
     try:

@@ -60,6 +60,13 @@ def test_full_context_replay_and_navigation(demo):
                            max_tokens=1024, messages=request["messages"])
     system, user = request["messages"]
     prompt = system["content"]
+    services = json.loads(prompt.split("=== Услуги ===\n")[1].splitlines()[0])
+    assert "allowed_patient_stages" not in services
+    policies = json.loads(prompt.split("=== CLINIC_BUSINESS_POLICIES ===\n")[1].splitlines()[0])
+    assert all("text_ref" not in rule for key in ("policies", "brand_policies") for rule in policies[key])
+    assert {rule["policy_id"] for rule in policies["policies"]} >= {"no_dms", "no_oms", "no_pediatric_dentistry"}
+    assert any(rule["brand_id"] == "osstem" for rule in policies["brand_policies"])
+    assert policies["contact_facts"]["phone_display"] and policies["service_alternatives"]
     corpus = prompt.split("=== APPROVED_MD_CORPUS ===\n", 1)[1].rsplit("\n\nСегодня ", 1)[0]
     assert sha256(corpus.encode()).hexdigest() == "47d30a5a5e31299d2c90d980da7caf2dbade95b3f09af0ea4fc8a81c570c17e3"
     assert "APRF" in prompt and "D2_META" not in prompt
@@ -203,6 +210,8 @@ def test_detail_is_from_single_current_receipt(demo):
 
 @pytest.mark.parametrize("price", [dict(topic="implantation", service="veneers"),
     dict(service="foreign"), dict(service="classic", option="foreign"), dict(detail="includes"),
+    dict(clarify="term", context="general_information"), dict(service="classic", patient_stage="implant_placed"),
+    dict(service="classic", count=3, extent="one_tooth"),
     dict(topic="implantation", count=True), dict(service="classic", amount=10)])
 def test_bad_price_never_guesses_or_retries(demo, price):
     result = demo.ask(dict(text="Пояснение.", price=[price]))
@@ -231,7 +240,7 @@ def test_expiration_preserves_actual_conditions_without_assuming_specific_discou
         return SimpleNamespace(canonical_json=json.dumps(body))
 
     view = SimpleNamespace(service_reference_catalog=catalog(services=[]),
-        active_service_catalog=catalog(services=[], allowed_patient_stages=[]),
+        active_service_catalog=catalog(services=[]),
         commercial_fact_catalog=catalog(facts=[
             dict(fact_id="example", allowed_service_ids=["a"], active=True,
                  text_fact="Скидка 7%", active_from="2027-01-01", active_until="2027-01-02")]))

@@ -28,9 +28,6 @@
       ]
     }
   },
-  "applies_to_extents": [
-    "full_arch"
-  ],
   "required_conditions_metadata": {
     "completeness": "complete"
   }

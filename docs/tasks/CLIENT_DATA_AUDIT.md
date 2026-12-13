@@ -1,5 +1,37 @@
 # Клиентские данные Artgents. Что оставить, объединить и проверить
 
+## Демо · общие комплектации и этапы оплаты на базе ff54435
+
+Упрощение архитектуры хранения. Три копии комплектации и подписей этапов
+в каждом методе → одна запись услуги с тремя вариантами → редактору больше
+не нужно синхронизировать одинаковые абзацы и сроки между марками.
+Идентификаторы, доступность, цена и суммы этапов принадлежат конкретному
+варианту. Загрузчик раскрывает данные перед проверкой каталога. Решение о
+подходящем предложении остаётся в D2. Виджет и чат получают те же поля.
+Маршрут через отдельные файлы брендов Демо удаляется. Для 31 предложения
+объём определяется существующим правилом услуги. Ограничения full и partial
+у съёмных протезов остаются в ценах.
+
+### Проверка первого этапа
+
+В services осталось 25 JSON вместо 33. В компактной записи без отступов
+объём предложений снизился с 32 704 до 22 301 символа (31,8%). Это объём
+хранимых данных. Системное сообщение C2 на 13.12.2026 осталось прежним
+(39 379 символов). Сохранились 33 предложения, все значения, кроме
+явных повторов applies_to_extents, и порядок. Совпали 132 решения фильтра
+объёма и содержимое каталога за исключением версии.
+
+На локальном /ask с имитацией C2 совпали 77 ответов (цены, состав,
+этапы). В Chrome проверены абзацы, область, сумма и этапы всех 12
+вариантов каталога. Пакет, контент, прайс и независимая проверка прошли.
+Основная выборка — 233 успешных теста и два прежних d2_invalid_turn
+в demo_release_gate (JSON и SSE). Дополнительная историческая выборка —
+34 успешных и 149 падений с теми же именами на ff54435. Браузерный
+тест структуры каталога прошёл. В тесте вариантов чата ожидание исчезновения
+строк списка истекло также на ff54435. При отдельной проверке клика
+открылась карточка Impro за 85 200 ₽. Полный CI и живой провайдер не
+запускались. Откат данных и загрузчика выполняется совместно.
+
 ## Построчная проверка локального Демо от 13 декабря 2026 года
 
 Упрощение архитектуры данных на базе ed5b8a2. Раньше в каждой цене
@@ -78,7 +110,7 @@ C2 получает её с отметкой об истечении. До 31 д
 
 **Если меняется сумма.** Откройте нужный вариант ниже. В price у фиксированной
 цены меняют amount, у цены «от» — min_amount. Для поэтапной оплаты сверьте
-сумму payment_stages. Для костной пластики используется approved_text.
+сумму этапов. В четырёх общих файлах amounts следуют порядку payment_stages. Для костной пластики используется approved_text.
 Текст на карточке хранится в package.card_copy, состав для раскрытия — в
 package.includes и package.excludes. При смене комплектации сверьте оба
 представления, обязательные условия и текст базы знаний. Для кнопок важны
@@ -94,10 +126,10 @@ package.includes и package.excludes. При смене комплектации
 
 | Услуга | Файл предложения |
 |---|---|
-| Классическая имплантация | [Implantium](../../clients/demo/target_response/pricebook/services/classic.one_tooth.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/classic.one_tooth.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json) |
-| Одномоментная имплантация | [Implantium](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.nobel.json) |
-| Имплантация All-on-4 | [Implantium](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.nobel.json) |
-| Имплантация All-on-6 | [Implantium](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.implantium.json) · [Impro](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.impro.json) · [Nobel Biocare](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.nobel.json) |
+| Классическая имплантация | [Implantium, Impro и Nobel Biocare](../../clients/demo/target_response/pricebook/services/classic.json) |
+| Одномоментная имплантация | [Implantium, Impro и Nobel Biocare](../../clients/demo/target_response/pricebook/services/one_stage.json) |
+| Имплантация All-on-4 | [Implantium, Impro и Nobel Biocare](../../clients/demo/target_response/pricebook/services/all_on_4.json) |
+| Имплантация All-on-6 | [Implantium, Impro и Nobel Biocare](../../clients/demo/target_response/pricebook/services/all_on_6.json) |
 | Временные зубы на имплантах | [Карточка](../../clients/demo/target_response/pricebook/services/temporary_teeth.default.json) |
 | Костная пластика | [Без открытой цены](../../clients/demo/target_response/pricebook/services/bone_graft.default.json) |
 | Синус-лифтинг | [Закрытый синус-лифтинг](../../clients/demo/target_response/pricebook/services/sinus_lift.one_site.closed.json) · [Открытый синус-лифтинг](../../clients/demo/target_response/pricebook/services/sinus_lift.one_site.open.json) |
@@ -687,22 +719,22 @@ V2 без завершающих пробельных символов сокр�
 | Имя | Услуга | Режим | Текст | Состав | Этапы | Связи |
 |---|---|---|---:|---|---:|---|
 | [aligners.default.json](../../clients/demo/target_response/pricebook/services/aligners.default.json) | aligners | from | 2 | 3 / 2 | 0 | 2 / 0 |
-| [all_on_4.jaw.implantium.json](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.implantium.json) | all_on_4 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
-| [all_on_4.jaw.impro.json](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.impro.json) | all_on_4 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
-| [all_on_4.jaw.nobel.json](../../clients/demo/target_response/pricebook/services/all_on_4.jaw.nobel.json) | all_on_4 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
-| [all_on_6.jaw.implantium.json](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.implantium.json) | all_on_6 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
-| [all_on_6.jaw.impro.json](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.impro.json) | all_on_6 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
-| [all_on_6.jaw.nobel.json](../../clients/demo/target_response/pricebook/services/all_on_6.jaw.nobel.json) | all_on_6 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
+| [all_on_4.jaw.implantium.json](../../clients/demo/target_response/pricebook/services/all_on_4.json) | all_on_4 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
+| [all_on_4.jaw.impro.json](../../clients/demo/target_response/pricebook/services/all_on_4.json) | all_on_4 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
+| [all_on_4.jaw.nobel.json](../../clients/demo/target_response/pricebook/services/all_on_4.json) | all_on_4 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
+| [all_on_6.jaw.implantium.json](../../clients/demo/target_response/pricebook/services/all_on_6.json) | all_on_6 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
+| [all_on_6.jaw.impro.json](../../clients/demo/target_response/pricebook/services/all_on_6.json) | all_on_6 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
+| [all_on_6.jaw.nobel.json](../../clients/demo/target_response/pricebook/services/all_on_6.json) | all_on_6 | fixed | 2 | 5 / 2 | 2 | 7 / 2 |
 | [bone_graft.default.json](../../clients/demo/target_response/pricebook/services/bone_graft.default.json) | bone_graft | no_public_price | — | 0 / 0 | 0 | 6 / 0 |
 | [caries.default.json](../../clients/demo/target_response/pricebook/services/caries.default.json) | caries | from | 2 | 4 / 2 | 0 | 2 / 0 |
 | [clasp_dentures.default.json](../../clients/demo/target_response/pricebook/services/clasp_dentures.default.json) | clasp_dentures | from | 1 | 3 / 0 | 0 | 5 / 0 |
-| [classic.one_tooth.implantium.json](../../clients/demo/target_response/pricebook/services/classic.one_tooth.implantium.json) | classic | fixed | 2 | 4 / 2 | 2 | 7 / 2 |
-| [classic.one_tooth.impro.json](../../clients/demo/target_response/pricebook/services/classic.one_tooth.impro.json) | classic | fixed | 2 | 4 / 2 | 2 | 7 / 2 |
-| [classic.one_tooth.nobel.json](../../clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json) | classic | fixed | 2 | 4 / 2 | 2 | 7 / 2 |
+| [classic.one_tooth.implantium.json](../../clients/demo/target_response/pricebook/services/classic.json) | classic | fixed | 2 | 4 / 2 | 2 | 7 / 2 |
+| [classic.one_tooth.impro.json](../../clients/demo/target_response/pricebook/services/classic.json) | classic | fixed | 2 | 4 / 2 | 2 | 7 / 2 |
+| [classic.one_tooth.nobel.json](../../clients/demo/target_response/pricebook/services/classic.json) | classic | fixed | 2 | 4 / 2 | 2 | 7 / 2 |
 | [implant_supported_prosthetics.default.json](../../clients/demo/target_response/pricebook/services/implant_supported_prosthetics.default.json) | implant_supported_prosthetics | from | 2 | 2 / 2 | 0 | 5 / 0 |
-| [one_stage.one_tooth.implantium.json](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.implantium.json) | one_stage | fixed | 2 | 5 / 3 | 2 | 7 / 2 |
-| [one_stage.one_tooth.impro.json](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.impro.json) | one_stage | fixed | 2 | 5 / 3 | 2 | 7 / 2 |
-| [one_stage.one_tooth.nobel.json](../../clients/demo/target_response/pricebook/services/one_stage.one_tooth.nobel.json) | one_stage | fixed | 2 | 5 / 3 | 2 | 7 / 2 |
+| [one_stage.one_tooth.implantium.json](../../clients/demo/target_response/pricebook/services/one_stage.json) | one_stage | fixed | 2 | 5 / 3 | 2 | 7 / 2 |
+| [one_stage.one_tooth.impro.json](../../clients/demo/target_response/pricebook/services/one_stage.json) | one_stage | fixed | 2 | 5 / 3 | 2 | 7 / 2 |
+| [one_stage.one_tooth.nobel.json](../../clients/demo/target_response/pricebook/services/one_stage.json) | one_stage | fixed | 2 | 5 / 3 | 2 | 7 / 2 |
 | [periodontitis.default.json](../../clients/demo/target_response/pricebook/services/periodontitis.default.json) | periodontitis | from | 1 | 4 / 0 | 0 | 2 / 0 |
 | [professional_whitening.default.json](../../clients/demo/target_response/pricebook/services/professional_whitening.default.json) | professional_whitening | from | 2 | 4 / 1 | 0 | 3 / 0 |
 | [pterygoid_implants.default.json](../../clients/demo/target_response/pricebook/services/pterygoid_implants.default.json) | pterygoid_implants | from | 2 | 2 / 2 | 0 | 7 / 0 |

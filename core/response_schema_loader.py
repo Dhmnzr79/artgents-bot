@@ -264,6 +264,45 @@ def load_response_schema_bundle(pack_root: Path) -> ResponseSchemaBundle:
         _raise_load_error("schema_invalid", Path("."), exc)
 
 
+def _offer_rows(text: str, path: Path) -> list[dict[str, Any]]:
+    """Read one offer or a service with one shared package and ordered stages."""
+    raw = _parse_json_mapping(text, path)
+    if "variants" not in raw:
+        return [raw]
+
+    def invalid(reason: str) -> NoReturn:
+        _raise_load_error("schema_invalid", path, ValueError(reason))
+
+    if set(raw) != {"service_id", "package", "payment_stages", "variants"}:
+        invalid("offer_group_fields")
+    stages, variants = raw["payment_stages"], raw["variants"]
+    if not isinstance(stages, list) or not stages or any(
+        not isinstance(stage, dict) or "amount" in stage for stage in stages
+    ):
+        invalid("offer_group_stages")
+    if not isinstance(variants, list) or not variants:
+        invalid("offer_group_variants")
+
+    rows = []
+    for variant in variants:
+        if not isinstance(variant, dict) or variant.keys() & raw.keys():
+            invalid("offer_group_override")
+        amounts = variant.pop("amounts", None)
+        if not isinstance(amounts, list) or len(amounts) != len(stages):
+            invalid("offer_group_amount_count")
+        price = variant.get("price")
+        if (not isinstance(price, dict) or price.get("mode") != "fixed"
+                or any(type(amount) is not int for amount in amounts)
+                or sum(amounts) != price.get("amount")
+                or any(stage.get("currency") != price.get("currency") for stage in stages)):
+            invalid("offer_group_payment_mismatch")
+        rows.append(dict(
+            variant, service_id=raw["service_id"], package=raw["package"],
+            payment_stages=[dict(stage, amount=amount) for stage, amount in zip(stages, amounts)],
+        ))
+    return rows
+
+
 def _catalog_payload_from_texts(texts: dict[str, str]) -> dict[str, object]:
     required = (_SERVICE_CATALOG, _BRAND_CATALOG, _FACTS)
     for relative in required:
@@ -277,7 +316,7 @@ def _catalog_payload_from_texts(texts: dict[str, str]) -> dict[str, object]:
     services = _parse_json_mapping(texts[_SERVICE_CATALOG.as_posix()], _SERVICE_CATALOG)
     brands = _parse_json_mapping(texts[_BRAND_CATALOG.as_posix()], _BRAND_CATALOG)
     facts = _parse_json_mapping(texts[_FACTS.as_posix()], _FACTS)
-    offers = [_parse_json_mapping(texts[path], Path(path)) for path in offer_paths]
+    offers = [row for path in offer_paths for row in _offer_rows(texts[path], Path(path))]
     family_text = texts.get(_FAMILY_PRICES.as_posix())
     family_prices = {"version": 1, "records": []} if family_text is None else _parse_json_mapping(family_text, _FAMILY_PRICES)
     return {"services": services, "brands": brands, "offers": offers, "facts": facts,

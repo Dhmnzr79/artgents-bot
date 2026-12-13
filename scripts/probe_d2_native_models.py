@@ -33,7 +33,7 @@ def prepare():
     context = D2SessionContextProjection(session_key=SessionKey(client_id="demo", sid="native-probe"),
         source_revision=0, source_turn_index=0, freshness="unknown", retained_terminal_state="none",
         retained_shown_ids=PersistedShownCommercialIds())
-    offer = json.loads((ROOT / "clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json").read_text(encoding="utf-8"))
+    offer = next(o for o in snapshot.bundle.offers if o.offer_id == "classic.one_tooth.nobel").model_dump(mode="json", exclude_unset=True)
     scope = DiscussionScope(target={"type":"service", "id":"classic"}, brand_id="nobel_biocare", volume={"extent":"one_tooth"})
     history = D2ProjectedDialoguePair(patient_text="Сколько стоит Nobel на один зуб?", committed_at_turn=1,
         assistant_text="Nobel Biocare. " + json.dumps(offer, ensure_ascii=False), price_scope=scope)

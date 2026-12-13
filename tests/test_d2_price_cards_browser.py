@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests.demo_pricebook import separate_variant
 
 from tests.d2_ci_http import send, click
 from tests.test_d2_http_contract import FakeProvider, http_env, post
@@ -318,7 +319,7 @@ def test_real_card_fonts_selection_and_session_in_browser(http_env, tmp_path):
     plain = post(client, sid="no-public-card", request_id="plain", q="Обычный ответ").get_json()
     # Isolated active brand without a published number remains an authenticated
     # exact offer; its accepted selection must render text without a UI error.
-    nobel_path = tmp / "clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json"
+    nobel_path = separate_variant(tmp / "clients/demo/target_response/pricebook/services", "classic.one_tooth.nobel")
     nobel_offer = json.loads(nobel_path.read_text(encoding="utf-8"))
     nobel_offer["price"] = {"mode":"no_public_price", "approved_text":"Стоимость Nobel определяют после осмотра."}
     nobel_path.write_text(json.dumps(nobel_offer,ensure_ascii=False),encoding="utf-8")

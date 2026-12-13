@@ -1,6 +1,7 @@
 """Actual frozen card data/actions backing the visual transfer; offline native wire."""
 import json
 import pytest
+from tests.demo_pricebook import authored_offer
 from core.d2_live_provider import D2HttpProvider
 from core.d2_dialogue_store import D2DialogueStore
 from contracts.response_plan import SessionKey
@@ -62,7 +63,7 @@ def test_one_stage_exclusion_is_published_once(brand):
     from pathlib import Path
     from contracts.response_schema import TargetOffer
     from core.response_plan_materialization import _d2_brief_price_conditions
-    data=json.loads((Path(__file__).resolve().parents[1]/f"clients/demo/target_response/pricebook/services/one_stage.one_tooth.{brand}.json").read_text(encoding="utf-8"))
+    data=authored_offer(Path(__file__).resolve().parents[1] / "clients/demo/target_response/pricebook/services", f"one_stage.one_tooth.{brand}")
     offer=TargetOffer.model_validate(data)
     scope=offer.package.label.split(";",1)[0]
     conditions=_d2_brief_price_conditions(offer,package_label=offer.package.label,already_shown=scope)

@@ -1,13 +1,5 @@
 {
-  "offer_id": "one_stage.one_tooth.impro",
   "service_id": "one_stage",
-  "active": true,
-  "price": {
-    "mode": "fixed",
-    "amount": 96500,
-    "currency": "RUB",
-    "billing_unit": "tooth_package"
-  },
   "package": {
     "label": "за восстановление одного зуба (имплант в день удаления + постоянная коронка)",
     "includes": [
@@ -34,23 +26,69 @@
   "payment_stages": [
     {
       "label": "Удаление и хирургический этап",
-      "amount": 58000,
       "currency": "RUB",
       "timing_text": "Оплачивается в день удаления и установки импланта."
     },
     {
       "label": "Ортопедический этап (коронка)",
-      "amount": 38500,
       "currency": "RUB",
       "timing_text": "Оплачивается при установке постоянной коронки, обычно через 3–6 месяцев после хирургического этапа. Точный срок зависит от приживления импланта и плана лечения."
     }
   ],
-  "brand_id": "impro",
-  "applies_to_extents": [
-    "one_tooth",
-    "few_teeth"
-  ],
-  "required_conditions_metadata": {
-    "completeness": "complete"
-  }
+  "variants": [
+    {
+      "offer_id": "one_stage.one_tooth.implantium",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 86500,
+        "currency": "RUB",
+        "billing_unit": "tooth_package"
+      },
+      "brand_id": "implantium",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        52000,
+        34500
+      ]
+    },
+    {
+      "offer_id": "one_stage.one_tooth.impro",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 96500,
+        "currency": "RUB",
+        "billing_unit": "tooth_package"
+      },
+      "brand_id": "impro",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        58000,
+        38500
+      ]
+    },
+    {
+      "offer_id": "one_stage.one_tooth.nobel",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 114500,
+        "currency": "RUB",
+        "billing_unit": "tooth_package"
+      },
+      "brand_id": "nobel_biocare",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        70000,
+        44500
+      ]
+    }
+  ]
 }

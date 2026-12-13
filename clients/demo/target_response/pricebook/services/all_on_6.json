@@ -1,13 +1,5 @@
 {
-  "offer_id": "all_on_6.jaw.nobel",
   "service_id": "all_on_6",
-  "active": true,
-  "price": {
-    "mode": "fixed",
-    "amount": 528000,
-    "currency": "RUB",
-    "billing_unit": "jaw"
-  },
   "package": {
     "label": "за одну челюсть",
     "includes": [
@@ -32,22 +24,69 @@
   "payment_stages": [
     {
       "label": "Этап 1 — хирургия и временный протез (60%)",
-      "amount": 316800,
       "currency": "RUB",
       "timing_text": "Оплачивается при проведении хирургического этапа. Временный протез обычно устанавливают в день операции или в течение 2–3 дней."
     },
     {
       "label": "Этап 2 — постоянный протез (40%)",
-      "amount": 211200,
       "currency": "RUB",
       "timing_text": "Оплачивается при установке постоянного протеза, обычно через 3–6 месяцев после хирургического этапа. Точный срок зависит от приживления имплантов."
     }
   ],
-  "brand_id": "nobel_biocare",
-  "applies_to_extents": [
-    "full_arch"
-  ],
-  "required_conditions_metadata": {
-    "completeness": "complete"
-  }
+  "variants": [
+    {
+      "offer_id": "all_on_6.jaw.implantium",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 398000,
+        "currency": "RUB",
+        "billing_unit": "jaw"
+      },
+      "brand_id": "implantium",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        238800,
+        159200
+      ]
+    },
+    {
+      "offer_id": "all_on_6.jaw.impro",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 458000,
+        "currency": "RUB",
+        "billing_unit": "jaw"
+      },
+      "brand_id": "impro",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        274800,
+        183200
+      ]
+    },
+    {
+      "offer_id": "all_on_6.jaw.nobel",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 528000,
+        "currency": "RUB",
+        "billing_unit": "jaw"
+      },
+      "brand_id": "nobel_biocare",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        316800,
+        211200
+      ]
+    }
+  ]
 }

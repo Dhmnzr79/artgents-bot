@@ -23,10 +23,5 @@
   },
   "required_conditions_metadata": {
     "completeness": "complete"
-  },
-  "applies_to_extents": [
-    "one_tooth",
-    "few_teeth",
-    "full_arch"
-  ]
+  }
 }

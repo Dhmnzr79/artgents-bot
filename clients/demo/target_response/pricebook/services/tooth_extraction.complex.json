@@ -23,9 +23,5 @@
       ]
     }
   },
-  "applies_to_extents": [
-    "one_tooth",
-    "few_teeth"
-  ],
   "option_id": "complex"
 }

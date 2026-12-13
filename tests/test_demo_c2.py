@@ -97,6 +97,37 @@ def test_mixed_and_history(demo, topic):
     assert "₽" in restored["entries"][0]["payload"]["answer"]
 
 
+@pytest.mark.parametrize("fault", [
+    "empty", "wrong_sum", "missing_stage", "currency", "override", "unknown", "non_integer",
+])
+def test_group_rejects_bad_price_data(fault):
+    from pathlib import Path
+    from core.response_schema_loader import load_response_data_catalog_from_texts, ResponseSchemaLoadError
+
+    root = Path(__file__).resolve().parents[1] / "clients/demo/target_response"
+    texts = {p.relative_to(root).as_posix(): p.read_text("utf-8") for p in root.rglob("*.json")}
+    path = "pricebook/services/all_on_4.json"
+    data = json.loads(texts[path])
+    variant = data["variants"][-1]
+    if fault == "empty":
+        data["variants"] = []
+    elif fault == "wrong_sum":
+        variant["amounts"][0] += 1
+    elif fault == "missing_stage":
+        variant["amounts"].pop()
+    elif fault == "currency":
+        variant["price"]["currency"] = "USD"
+    elif fault == "override":
+        variant["package"] = data["package"]
+    elif fault == "unknown":
+        data["typo"] = True
+    else:
+        variant["amounts"][0] = str(variant["amounts"][0])
+    texts[path] = json.dumps(data)
+    with pytest.raises(ResponseSchemaLoadError, match="schema_invalid"):
+        load_response_data_catalog_from_texts(texts)
+
+
 def test_demo_offer_buttons_match_active_profiles():
     from pathlib import Path
     from contracts.response_plan import SessionKey

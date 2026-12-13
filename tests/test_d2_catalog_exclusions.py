@@ -39,7 +39,8 @@ def test_exclusions_have_one_display_source_and_remain_in_plain_history(http_env
         card=next(part for part in body['ui']['body_parts'] if part['kind']=='price_card')
     assert card['price']['presentation']=='detail'
     row=card['price']['rows'][0]
-    authored=json.loads((root/f'clients/{tenant}/target_response/pricebook/services/{offer_id}.json').read_text(encoding='utf-8'))
+    filename = service if tenant == 'demo' and service in ('classic', 'one_stage') else offer_id
+    authored=json.loads((root/f'clients/{tenant}/target_response/pricebook/services/{filename}.json').read_text(encoding='utf-8'))
     assert row['offer_id']==offer_id and row['excludes']==authored['package']['excludes']
     assert row['includes']==authored['package']['includes']
     for line in row['excludes']:

@@ -63,14 +63,14 @@ def _lint_offer_payment_stages(bundle) -> list[str]:
         stage_sum = sum(stage.amount for stage in stages)
         if stage_sum != total:
             errors.append(
-                f"target_response/pricebook/services/{offer.offer_id}.json: "
+                f"target_response/pricebook/services · {offer.offer_id}: "
                 f"payment_stages sum {stage_sum} != price {total}"
             )
         for index, stage in enumerate(stages, start=1):
             timing = str(stage.timing_text or "").strip()
             if not timing:
                 errors.append(
-                    f"target_response/pricebook/services/{offer.offer_id}.json: "
+                    f"target_response/pricebook/services · {offer.offer_id}: "
                     f"payment_stages[{index}] missing timing_text"
                 )
     return errors
@@ -87,7 +87,7 @@ def _lint_demo_stage_a_excludes(bundle, client_id: str) -> list[str]:
         actual = tuple(offer.package.excludes)
         if actual != expected:
             errors.append(
-                f"target_response/pricebook/services/{offer.offer_id}.json: "
+                f"target_response/pricebook/services · {offer.offer_id}: "
                 f"expected excludes {expected!r}, got {actual!r}"
             )
     return errors
@@ -111,7 +111,7 @@ def _lint_mandatory_exclusion_compat(bundle) -> list[str]:
             for item in excludes:
                 if _normalize_package_item(item) not in display:
                     errors.append(
-                        f"target_response/pricebook/services/{offer.offer_id}.json: "
+                        f"target_response/pricebook/services · {offer.offer_id}: "
                         f"mandatory_exclusion missing exclude item {item!r}"
                     )
     return errors

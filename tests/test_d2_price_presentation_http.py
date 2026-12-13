@@ -6,6 +6,7 @@ import json
 from datetime import date
 
 import pytest
+from tests.demo_pricebook import separate_variant
 
 from contracts.response_plan import SessionKey
 from core.d2_dialogue_store import D2DialogueStore
@@ -185,10 +186,7 @@ def test_one_tooth_choice_names_its_single_service_once(http_env, transport):
 
 def test_offer_specific_condition_stays_with_its_variant(http_env):
     client, _, use_provider, tmp_path = http_env
-    offer_path = (
-        tmp_path / "clients" / "demo" / "target_response" / "pricebook"
-        / "services" / "classic.one_tooth.nobel.json"
-    )
+    offer_path = separate_variant(tmp_path / "clients" / "demo" / "target_response" / "pricebook" / "services", "classic.one_tooth.nobel")
     offer = json.loads(offer_path.read_text(encoding="utf-8"))
     offer["package"]["label"] += "; Только для варианта Nobel: контроль через неделю"
     offer_path.write_text(json.dumps(offer, ensure_ascii=False), encoding="utf-8")

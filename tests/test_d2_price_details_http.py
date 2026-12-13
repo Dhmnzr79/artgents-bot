@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from tests.demo_pricebook import separate_variant
 
 from contracts.d2_tenant_snapshot import D2ServiceCommercialProfile
 from contracts.response_plan import SessionKey
@@ -137,8 +138,7 @@ def test_price_and_detail_keep_both_parts_in_order(http_env):
 
 def test_partial_stage_data_hides_only_stage_button_and_names_gap(http_env):
     client, _, use_provider, tmp_path = http_env
-    offer_path = (tmp_path / "clients" / "demo" / "target_response" / "pricebook"
-                  / "services" / "classic.one_tooth.nobel.json")
+    offer_path = separate_variant(tmp_path / "clients" / "demo" / "target_response" / "pricebook" / "services", "classic.one_tooth.nobel")
     offer = json.loads(offer_path.read_text(encoding="utf-8"))
     offer["followups"] = [item for item in offer["followups"] if item["id"] != "stages"]
     offer["payment_stages"] = None
@@ -331,8 +331,7 @@ def test_price_and_detail_for_different_explicit_services_stay_independent(http_
 
 def test_direct_detail_reads_exact_data_when_followup_capability_is_off(http_env):
     client, _, use_provider, tmp_path = http_env
-    offer_path = (tmp_path / "clients" / "demo" / "target_response" / "pricebook"
-                  / "services" / "classic.one_tooth.nobel.json")
+    offer_path = separate_variant(tmp_path / "clients" / "demo" / "target_response" / "pricebook" / "services", "classic.one_tooth.nobel")
     offer = json.loads(offer_path.read_text(encoding="utf-8"))
     offer["followups"] = [item for item in offer["followups"] if item["id"] != "stages"]
     assert offer["payment_stages"]

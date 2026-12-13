@@ -50,8 +50,11 @@ def test_history_page_and_frozen_prices_without_catalog_recalculation(admin_env)
     use(D2HttpProvider(transport=wire));first=send(bot,sid=sid,request_id='prices')
     selected=click(bot,first,'price_select:classic.one_tooth.nobel',sid=sid,request_id='chosen')
     send(bot,sid=sid,request_id='last',q='Расскажите ещё.')
-    path=temp/'clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json'
-    content=json.loads(path.read_text(encoding='utf-8'));content['price']['amount']=1;path.write_text(json.dumps(content),encoding='utf-8')
+    path=temp/'clients/demo/target_response/pricebook/services/classic.json'
+    content=json.loads(path.read_text(encoding='utf-8'));variant=next(v for v in content['variants'] if v['brand_id']=='nobel_biocare')
+    variant['price']['amount']=1
+    variant['amounts']=[1,0]
+    path.write_text(json.dumps(content),encoding='utf-8')
     latest=admin.get(f'/api/dialogs/{identity_hash(sid)}/thread?client_id=demo&limit=1').json
     assert [x['revision']for x in latest['items']]==[3]and latest['next_cursor']
     older=admin.get(f'/api/dialogs/{identity_hash(sid)}/thread',query_string=dict(client_id='demo',limit=1,cursor=latest['next_cursor'])).json

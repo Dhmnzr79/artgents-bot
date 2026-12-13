@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from tests.demo_pricebook import authored_offer
 
 from contracts.response_plan import SessionKey
 from core.d2_dialogue_store import D2DialogueStore
@@ -97,7 +98,7 @@ def test_exact_service_is_not_limited_to_overview_pool(http_env, service, expect
 def test_fourth_catalog_offer_is_visible_only_for_exact_service(http_env):
     client, db, use, tmp = http_env
     folder = tmp / "clients/demo/target_response/pricebook/services"
-    extra = json.loads((folder / "classic.one_tooth.implantium.json").read_text(encoding="utf-8"))
+    extra = authored_offer(folder, "classic.one_tooth.implantium")
     extra["offer_id"] = "classic.one_tooth.extra"
     (folder / "classic.one_tooth.extra.json").write_text(json.dumps(extra), encoding="utf-8")
     fake = use(FakeProvider(raw(price("classic", "service"))))

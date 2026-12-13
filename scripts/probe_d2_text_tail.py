@@ -22,11 +22,12 @@ def prepare():
     from contracts.response_plan import SessionKey
     from contracts.response_plan_session import PersistedShownCommercialIds
     from core.d2_tenant_snapshot import load_d2_tenant_snapshot,build_d2_model_view
-    view=build_d2_model_view(load_d2_tenant_snapshot("demo",clients_root=ROOT/"clients"))
+    snapshot = load_d2_tenant_snapshot("demo", clients_root=ROOT / "clients")
+    view = build_d2_model_view(snapshot)
     context=D2SessionContextProjection(session_key=SessionKey(client_id="demo",sid="text-tail-probe"),
         source_revision=0,source_turn_index=0,freshness="unknown",retained_terminal_state="none",retained_shown_ids=PersistedShownCommercialIds())
     scope=DiscussionScope(target={"type":"service","id":"classic"},brand_id="nobel_biocare",volume={"extent":"one_tooth"})
-    offer=json.loads((ROOT/"clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json").read_text(encoding="utf-8"))
+    offer = next(o for o in snapshot.bundle.offers if o.offer_id == "classic.one_tooth.nobel").model_dump(mode="json", exclude_unset=True)
     pair=D2ProjectedDialoguePair(patient_text="Сколько стоит Nobel на один зуб?",committed_at_turn=1,
         assistant_text="Nobel Biocare. "+json.dumps(offer,ensure_ascii=False),price_scope=scope)
     history=context.model_copy(update={"freshness":"fresh","source_revision":1,"source_turn_index":1,

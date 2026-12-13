@@ -1,0 +1,128 @@
+{
+  "service_id": "classic",
+  "package": {
+    "label": "за восстановление одного зуба (имплант + постоянная коронка)",
+    "includes": [
+      "имплант с документами",
+      "хирургия и местная анестезия",
+      "постоянная коронка на импланте",
+      "контрольные осмотры и куратор"
+    ],
+    "excludes": [
+      "КТ при необходимости",
+      "временная коронка"
+    ],
+    "price_scope_label": "имплант + постоянная коронка",
+    "card_copy": {
+      "scope": "за восстановление одного зуба",
+      "paragraphs": [
+        "В цену входят имплант с документами, операция под местной анестезией, постоянная коронка, контрольные осмотры и сопровождение куратора.",
+        "Временная коронка и КТ, если она понадобится, **оплачиваются отдельно**."
+      ]
+    }
+  },
+  "payment_stages": [
+    {
+      "label": "Хирургический этап",
+      "currency": "RUB",
+      "timing_text": "Оплачивается в день установки импланта."
+    },
+    {
+      "label": "Ортопедический этап (коронка)",
+      "currency": "RUB",
+      "timing_text": "Оплачивается при установке постоянной коронки, обычно через 3–6 месяцев после хирургического этапа. Точный срок зависит от приживления импланта и плана лечения."
+    }
+  ],
+  "variants": [
+    {
+      "offer_id": "classic.one_tooth.implantium",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 76200,
+        "currency": "RUB",
+        "billing_unit": "tooth_package"
+      },
+      "followups": [
+        {
+          "id": "stages",
+          "label": "Оплата по этапам",
+          "action": "price_aspect"
+        },
+        {
+          "id": "includes",
+          "label": "Что входит",
+          "action": "price_aspect"
+        }
+      ],
+      "brand_id": "implantium",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        45200,
+        31000
+      ]
+    },
+    {
+      "offer_id": "classic.one_tooth.impro",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 85200,
+        "currency": "RUB",
+        "billing_unit": "tooth_package"
+      },
+      "followups": [
+        {
+          "id": "stages",
+          "label": "Оплата по этапам",
+          "action": "price_aspect"
+        },
+        {
+          "id": "includes",
+          "label": "Что входит",
+          "action": "price_aspect"
+        }
+      ],
+      "brand_id": "impro",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        54200,
+        31000
+      ]
+    },
+    {
+      "offer_id": "classic.one_tooth.nobel",
+      "active": true,
+      "price": {
+        "mode": "fixed",
+        "amount": 101200,
+        "currency": "RUB",
+        "billing_unit": "tooth_package"
+      },
+      "followups": [
+        {
+          "id": "stages",
+          "label": "Оплата по этапам",
+          "action": "price_aspect"
+        },
+        {
+          "id": "includes",
+          "label": "Что входит",
+          "action": "price_aspect"
+        }
+      ],
+      "brand_id": "nobel_biocare",
+      "required_conditions_metadata": {
+        "completeness": "complete"
+      },
+      "amounts": [
+        70200,
+        31000
+      ]
+    }
+  ]
+}

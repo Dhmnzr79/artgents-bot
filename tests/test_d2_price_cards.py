@@ -1,5 +1,6 @@
 """Real JSON/SSE price cards, authenticated selection and receipt-derived scope."""
 import pytest
+from tests.demo_pricebook import authored_offer
 import json
 
 from contracts.response_plan import SessionKey
@@ -59,7 +60,7 @@ def test_card_details_are_exact_authored_offer_data_and_match_written_details(ht
     fake = use(FakeProvider(raw(price(service, "service"))))
     first = post(client, q="Цена услуги?").get_json()
     row = cards(first)[0]["price"]["rows"][0]
-    authored = json.loads((tmp / f"clients/demo/target_response/pricebook/services/{offer_id}.json").read_text(encoding="utf-8"))
+    authored = authored_offer(tmp / "clients/demo/target_response/pricebook/services", offer_id)
     assert row["offer_id"] == offer_id
     assert row["includes"] == authored["package"].get("includes", [])
     assert row["excludes"] == authored["package"].get("excludes", [])
@@ -183,7 +184,7 @@ def test_overview_keeps_original_volume_choices(http_env):
 def test_selection_binds_exact_offer_even_when_brand_has_two_offers(http_env):
     client, db, use, tmp = http_env
     catalog = tmp / "clients/demo/target_response/pricebook/services"
-    variant = json.loads((catalog / "classic.one_tooth.impro.json").read_text(encoding="utf-8"))
+    variant = authored_offer(catalog, "classic.one_tooth.impro")
     variant["offer_id"] = "classic.one_tooth.impro.other"
     variant["price"]["amount"] = 86200
     variant["payment_stages"][0]["amount"] = 55200
@@ -364,7 +365,7 @@ def test_price_owned_texts_are_distinct_from_independent_address(http_env, price
 def test_explicit_brand_pool_does_not_expand_during_switch(http_env):
     client, _, use, tmp = http_env
     catalog = tmp / "clients/demo/target_response/pricebook/services"
-    variant = json.loads((catalog / "classic.one_tooth.impro.json").read_text(encoding="utf-8"))
+    variant = authored_offer(catalog, "classic.one_tooth.impro")
     variant["offer_id"] = "classic.one_tooth.impro.other"
     variant["price"]["amount"] = 86200
     variant["payment_stages"][0]["amount"] = 55200
@@ -491,7 +492,7 @@ def test_historical_tab_boundaries_do_not_commit_or_call_model(http_env, guard, 
     elif guard == "wrong_session": args["sid"] = "other"
     elif guard == "foreign": args["client_id"] = "nikadent"
     elif guard == "changed":
-        filename = tmp / "clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json"
+        filename = tmp / "clients/demo/target_response/pricebook/services/classic.json"
         filename.write_text(filename.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     elif guard == "expired":
         with D2DialogueStore(db) as store:

@@ -39,8 +39,11 @@ def test_saved_price_click_and_no_rematerialization(http_env):
     first=send(client,sid=sid,request_id='first')
     selected=click(client,first,'price_select:classic.one_tooth.nobel',sid=sid,request_id='select')
     # An unrelated current catalog edit must not rewrite a saved publication.
-    path=tmp/'clients/demo/target_response/pricebook/services/classic.one_tooth.nobel.json'
-    data=json.loads(path.read_text(encoding='utf-8'));data['price']['amount']=1;path.write_text(json.dumps(data),encoding='utf-8')
+    path=tmp/'clients/demo/target_response/pricebook/services/classic.json'
+    data=json.loads(path.read_text(encoding='utf-8'));variant=next(v for v in data['variants'] if v['brand_id']=='nobel_biocare')
+    variant['price']['amount']=1
+    variant['amounts']=[1,0]
+    path.write_text(json.dumps(data),encoding='utf-8')
     restored=history(client,sid).get_json()
     assert restored['entries'][-1]['selected_ref']=='price_select:classic.one_tooth.nobel'
     assert restored['entries'][-1]['source_revision']==first['revision']

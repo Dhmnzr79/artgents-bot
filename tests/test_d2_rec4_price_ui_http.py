@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from tests.demo_pricebook import authored_offer
 
 from contracts.response_plan import SessionKey
 from core.d2_dialogue_store import D2DialogueStore
@@ -24,7 +25,7 @@ def _add_fourth_all_on_4_offer(clients: Path) -> None:
     brands_path.write_text(json.dumps(brands, ensure_ascii=False), encoding="utf-8")
 
     service_dir = root / "pricebook" / "services"
-    original = json.loads((service_dir / "all_on_4.jaw.impro.json").read_text(encoding="utf-8"))
+    original = authored_offer(service_dir, "all_on_4.jaw.impro")
     original["offer_id"] = "all_on_4.jaw.demo_four"
     original["brand_id"] = "demo_four"
     original["price"]["amount"] = 398_000

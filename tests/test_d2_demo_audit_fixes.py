@@ -118,9 +118,9 @@ def test_unfiltered_details_and_verified_click_keep_all_displayed_offers(http_en
 @pytest.mark.parametrize('transport', ['json', 'sse'])
 def test_missing_brand_offers_publish_gap_not_other_brands(http_env, transport):
     client, db, use, tmp = http_env
-    path = tmp/'clients/demo/target_response/pricebook/services/all_on_4.jaw.nobel.json'
+    path = tmp/'clients/demo/target_response/pricebook/services/all_on_4.json'
     offer = json.loads(path.read_text(encoding='utf-8'))
-    offer['active'] = False
+    next(v for v in offer['variants'] if v['brand_id'] == 'nobel_biocare')['active'] = False
     path.write_text(json.dumps(offer, ensure_ascii=False), encoding='utf-8')
     config = tmp/'clients/demo/target_response/d2_direction_prices.json'
     catalog = json.loads(config.read_text(encoding='utf-8'))

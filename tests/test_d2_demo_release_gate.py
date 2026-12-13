@@ -53,9 +53,11 @@ def demo_gate_env(http_env,monkeypatch):
     data["contact"]["phone_display"]="+7 (999) 000-00-01"
     data["contact"]["address_display"]="Адрес вторичной тестовой клиники"
     path.write_text(yaml.safe_dump(data,allow_unicode=True),encoding="utf-8")
-    path=root/"secondary/target_response/pricebook/services/classic.one_tooth.implantium.json"
-    offer=json.loads(path.read_text(encoding="utf-8"));offer["price"]["amount"]=99900
-    offer["payment_stages"][-1]["amount"]=54700
+    path=root/"secondary/target_response/pricebook/services/classic.json"
+    offer=json.loads(path.read_text(encoding="utf-8"))
+    variant=next(v for v in offer["variants"] if v["brand_id"]=="implantium")
+    variant["price"]["amount"]=99900
+    variant["amounts"][-1]=54700
     path.write_text(json.dumps(offer,ensure_ascii=False),encoding="utf-8")
     import config
     monkeypatch.setattr(config,"ALLOWED_CLIENTS",frozenset({"demo","secondary"}))

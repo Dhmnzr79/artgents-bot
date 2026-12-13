@@ -169,9 +169,13 @@ def test_consultation_values_no_longer_loaded_from_demo_services() -> None:
 def test_demo_uses_offer_facts_without_microfact_assignments() -> None:
     assert not _MICROFACTS_PATH.exists()
     files = list((_FACTS_PATH.parent / "services").glob("*.json"))
-    assert len(files) == len(_DEMO_BUNDLE.offers) > 0
+    ids = []
     for path in files:
-        assert "fact_refs" not in json.loads(path.read_text(encoding="utf-8")), path
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        for item in raw.get("variants", [raw]):
+            assert "fact_refs" not in item, path
+            ids.append(item["offer_id"])
+    assert sorted(ids) == sorted(o.offer_id for o in _DEMO_BUNDLE.offers)
     for key in ("installment_12", "implant_same_day_discount"):
         assert "all_on_4" in _DEMO_BUNDLE.facts[key].allowed_service_ids
     assert "professional_whitening" in _DEMO_BUNDLE.facts["professional_whitening_discount"].allowed_service_ids

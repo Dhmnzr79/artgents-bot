@@ -137,16 +137,16 @@ def test_catalog_groups_reject_noncanonical_members(tmp_path,fault):
     elif fault=='empty':data['offer_groups']['classic']=[]
     elif fault=='unknown_service':data['offer_groups']['unknown_service']=data['offer_groups'].pop('classic')
     elif fault=='inactive':
-        offer_path=tmp_path/'demo/target_response/pricebook/services/classic.one_tooth.implantium.json'
-        offer=json.loads(offer_path.read_text(encoding='utf-8'));offer['active']=False
+        offer_path=tmp_path/'demo/target_response/pricebook/services/classic.json'
+        offer=json.loads(offer_path.read_text(encoding='utf-8'));offer['variants'][0]['active']=False
         offer_path.write_text(json.dumps(offer),encoding='utf-8')
     else:
         catalog_path=tmp_path/'demo/target_response/service_catalog.json'
         catalog=json.loads(catalog_path.read_text(encoding='utf-8'))
         catalog['classic']['options']=[{'option_id':'disabled','name':'Disabled','active':False}]
         catalog_path.write_text(json.dumps(catalog),encoding='utf-8')
-        offer_path=tmp_path/'demo/target_response/pricebook/services/classic.one_tooth.implantium.json'
-        offer=json.loads(offer_path.read_text(encoding='utf-8'));offer['option_id']='disabled'
+        offer_path=tmp_path/'demo/target_response/pricebook/services/classic.json'
+        offer=json.loads(offer_path.read_text(encoding='utf-8'));offer['variants'][0]['option_id']='disabled'
         offer_path.write_text(json.dumps(offer),encoding='utf-8')
     path.write_text(json.dumps(data),encoding='utf-8')
     from contracts.widget_catalog import WidgetCatalogNavigation
